@@ -1,60 +1,103 @@
 # Coletor de Requisitos de Software
 
-Aplicação em React + TypeScript para registrar e organizar requisitos de software em uma estrutura hierárquica de Cliente → Aplicação → Funcionalidade.
+Aplicação web em React para coletar, organizar e exportar requisitos de software.
 
-O projeto foi pensado para apoiar a coleta, organização e exportação de informações de projetos, permitindo manter contexto comercial e técnico em um único fluxo.
+O projeto usa uma estrutura hierárquica de **Cliente → Aplicação → Funcionalidade** e integra autenticação, dados e compartilhamento com Firebase.
 
-## Visão geral
+## Recursos
 
-A aplicação permite:
-- cadastrar e gerenciar clientes
-- organizar aplicações dentro de cada cliente
-- registrar funcionalidades com descrição, usuários, entidades e relacionamentos
-- acompanhar a data da última alteração do cliente
-- exportar a aplicação em JSON ou PDF
-- navegar com breadcrumbs e consultar tutoriais de uso
-- manter os dados persistidos localmente no navegador
+- Cadastro, edição, visualização e remoção de clientes
+- Aplicações vinculadas a cada cliente
+- Funcionalidades com descrição, pontos importantes, usuários, ações, entidades, campos e relacionamentos
+- Compartilhamento de clientes entre usuários
+- Atualização automática da data da última alteração
+- Formulários de briefing configuráveis
+- Respostas de briefing vinculadas às aplicações
+- Calculadora de estimativa de preço por aplicação
+- Histórico de cálculos e cotação do dólar
+- Exportação da aplicação em JSON e PDF
+- Autenticação por e-mail e senha
+- Tutoriais públicos e área protegida por login
+- Deploy no GitHub Pages
 
-## Funcionalidades principais
+## Stack
 
-- Cadastro, edição e remoção de clientes
-- Cadastro de aplicações vinculadas a cada cliente
-- Cadastro de funcionalidades a partir de cada aplicação
-- Estrutura de dados com:
-  - nome, descrição e pontos importantes
-  - usuários e ações
-  - entidades e campos
-  - relacionamentos entre entidades
-- Atualização automática da data de última alteração
-- Exportação de uma aplicação em JSON
-- Exportação de uma aplicação em PDF
-- Tela inicial com hub de acesso
-- Página de tutoriais com passo a passo de uso
-- Seed inicial de dados para facilitar demonstração e testes
-- Validação de regras com Zod
-- Feedback visual com toasts de sucesso e erro
-
-## Stack tecnológica
-
-- React
+- React 19
 - TypeScript
-- Vite
+- Vite 8
 - React Router
 - React Hook Form
 - Zod
-- localForage
-- @react-pdf/renderer
+- Firebase Authentication
+- Cloud Firestore
+- Firebase Admin SDK
+- React PDF
+- React Flow
+- Tailwind CSS
 
-## Requisitos
+## Estrutura
 
-- Node.js 18+
+```text
+coletor-requisitos-software/
+├── src/
+│   ├── components/
+│   ├── context/
+│   ├── hooks/
+│   ├── pages/
+│   ├── services/
+│   ├── types/
+│   └── utils/
+├── scripts/
+├── public/
+├── .env.example
+├── package.json
+└── vite.config.ts
+```
+
+As regras do Firestore ficam na raiz do repositório, em `firestore.rules`.
+
+## Pré-requisitos
+
+- Node.js 20.19+ ou 22+
 - npm
+- Projeto Firebase com Authentication e Cloud Firestore habilitados
 
 ## Instalação
 
 ```bash
+cd coletor-requisitos-software
 npm install
 ```
+
+## Configuração Firebase
+
+Copie o arquivo de exemplo:
+
+```bash
+copy .env.example .env
+```
+
+No Windows PowerShell, use:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Preencha as variáveis:
+
+```env
+VITE_FIREBASE_API_KEY=
+VITE_FIREBASE_AUTH_DOMAIN=
+VITE_FIREBASE_PROJECT_ID=
+VITE_FIREBASE_STORAGE_BUCKET=
+VITE_FIREBASE_MESSAGING_SENDER_ID=
+VITE_FIREBASE_APP_ID=
+VITE_BASE_URL=/coletor-requisitos-software/
+```
+
+`VITE_BASE_URL` pode ser omitida em desenvolvimento local.
+
+Crie usuários no Firebase Authentication com o método de autenticação por e-mail e senha.
 
 ## Execução local
 
@@ -62,71 +105,81 @@ npm install
 npm run dev
 ```
 
-A aplicação será aberta em:
+A aplicação usa por padrão `http://localhost:5173`.
 
-```text
-http://localhost:5173
-```
-
-## Build de produção
+## Build
 
 ```bash
 npm run build
-```
-
-O resultado será gerado na pasta `dist`.
-
-## Fluxo principal de uso
-
-1. Acesse a home da aplicação.
-2. Vá para a área de clientes.
-3. Cadastre um cliente.
-4. Dentro do cliente, adicione uma ou mais aplicações.
-5. Dentro da aplicação, cadastre funcionalidades.
-6. Preencha os dados de usuários, entidades e relacionamentos.
-7. Revise, edite ou remova qualquer item quando necessário.
-8. Exporte a aplicação em JSON ou PDF para compartilhamento.
-9. Use os tutoriais para entender o fluxo completo.
-
-## Estrutura de pastas
-
-```text
-src/
-  components/
-  pages/
-    clientes/
-    tutoriais/
-  services/
-  types/
-  utils/
-```
-
-## Persistência e dados
-
-Os dados são armazenados localmente no navegador por meio de `localforage`.
-
-Quando o armazenamento estiver vazio, a aplicação carrega um conjunto inicial de dados por meio do seed para permitir uso imediato e demonstração.
-
-## Observações importantes
-
-- A data de última alteração do cliente é atualizada automaticamente sempre que houver mudanças em aplicações ou funcionalidades.
-- O projeto foi pensado para uso em ambiente desktop, com navegação clara e layout mais amplo.
-- A aplicação oferece suporte para a entrega de requisitos em formato pronto para apresentação e aprovação.
-
-## Deploy
-
-Para disponibilizar a aplicação em produção, é possível:
-- publicar em Vercel com build padrão do Vite
-- publicar em Netlify a partir da pasta `dist`
-- empacotar a pasta `dist` para entrega interna
-
-Preview local:
-
-```bash
 npm run preview
 ```
 
-## Status do projeto
+O build de produção é gerado em `coletor-requisitos-software/dist`.
 
-Projeto em desenvolvimento ativo, com fluxo funcional de cadastro, edição, visualização e exportação de requisitos de software.
+## Scripts disponíveis
 
+```bash
+npm run dev
+npm run build
+npm run lint
+npm run preview
+npm run deploy
+```
+
+## Migração do Firestore
+
+Os dados de respostas e cálculos podem ser migrados das coleções legadas para subcoleções de clientes.
+
+Configure as variáveis:
+
+```env
+FIREBASE_PROJECT_ID=seu_project_id
+GOOGLE_APPLICATION_CREDENTIALS=/caminho/service-account.json
+```
+
+Execute primeiro em modo de teste:
+
+```bash
+npm run firestore:migrate:dry-run
+```
+
+Depois aplique e confirme:
+
+```bash
+npm run firestore:migrate:apply
+npm run firestore:migrate:verify
+```
+
+A migração não modifica nem remove documentos das coleções legadas.
+
+## Exportação
+
+A partir da tela da aplicação, é possível exportar:
+
+- JSON com dados do cliente, aplicação, funcionalidades e respostas concluídas de briefing
+- PDF com dados da aplicação e cálculo selecionado
+
+## Persistência e acesso
+
+Os dados operacionais são armazenados no Cloud Firestore.
+
+O acesso é controlado pelo Firebase Authentication e pelas regras em `firestore.rules`.
+
+- O proprietário gerencia o cliente e pode compartilhar com outros usuários.
+- Usuários compartilhados podem acessar e alterar os dados permitidos.
+- Respostas e cálculos são mantidos em subcoleções do cliente.
+- Os formulários de briefing são protegidos por autenticação.
+
+## Deploy no GitHub Pages
+
+O `homepage` e a configuração `base` já apontam para o projeto no GitHub Pages.
+
+```bash
+npm run deploy
+```
+
+Antes do deploy, configure as variáveis Firebase do ambiente de publicação.
+
+## Status
+
+Projeto em desenvolvimento ativo com autenticação, CRUD de requisitos, formulários de briefing, calculadora, exportação e compartilhamento de dados.
