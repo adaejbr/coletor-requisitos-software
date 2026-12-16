@@ -5,6 +5,7 @@ import { useBriefingForms } from '@/hooks/useBriefingForms'
 import type { FormularioBriefing } from '@/types/briefing'
 import { ButtonLink } from '@/components/buttons/ButtonLink'
 import { Button } from '@/components/buttons/Button'
+import { useAuth } from '@/context/AuthContext'
 
 const formatarData = (iso: string) =>
   new Intl.DateTimeFormat('pt-BR', {
@@ -16,6 +17,7 @@ const formatarData = (iso: string) =>
   }).format(new Date(iso))
 
 export default function FormulariosPage() {
+  const { user } = useAuth()
   const { formularios, loading, error, inativarFormulario, reativarFormulario } = useBriefingForms()
 
   const totalPerguntas = useMemo(
@@ -87,7 +89,7 @@ export default function FormulariosPage() {
     {
       key: 'acoes',
       header: 'Ações',
-      render: (formulario) => (
+      render: (formulario) => formulario.ownerId === user?.uid ? (
         <div className="button-row compact-row">
           <ButtonLink to={`/configuracoes/formularios/${formulario.id}/editar`} variant="secondary">
             Editar
@@ -101,7 +103,7 @@ export default function FormulariosPage() {
             {formulario.ativo ? 'Inativar' : 'Reativar'}
           </Button>
         </div>
-      ),
+      ) : <span className="muted-text">Somente leitura</span>,
     },
   ]
 

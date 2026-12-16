@@ -5,7 +5,7 @@ import { calcularPreco, formatCurrency, buscarCotacaoPTAX } from '@/services/cal
 import type { CalculadoraInputs, CalculadoraResultado, CalculoSalvo, CotacaoPTAX } from '@/types/calculadora'
 import { v4 as uuidv4 } from 'uuid'
 
-export function useCalculadora(idCliente: string, idAplicacao: string) {
+export function useCalculadora(idCliente?: string, idAplicacao?: string) {
   const { showToast } = useToast()
   const [historico, setHistorico] = useState<CalculoSalvo[]>([])
   const [loading, setLoading] = useState(false)
@@ -14,6 +14,12 @@ export function useCalculadora(idCliente: string, idAplicacao: string) {
   const [cotacaoLoading, setCotacaoLoading] = useState(false)
 
   const carregarHistorico = useCallback(async () => {
+    if (!idCliente || !idAplicacao) {
+      setHistorico([])
+      setLoading(false)
+      return
+    }
+
     setLoading(true)
     try {
       const dados = await firestoreCalculadoraService.listarPorAplicacao(idCliente, idAplicacao)
@@ -61,6 +67,10 @@ export function useCalculadora(idCliente: string, idAplicacao: string) {
     cotacaoUsada: CotacaoPTAX
   ) => {
     try {
+      if (!idCliente || !idAplicacao) {
+        throw new Error('Cliente e aplicação são necessários para salvar o cálculo.')
+      }
+
       const calculo: CalculoSalvo = {
         id: uuidv4(),
         idCliente,
@@ -83,18 +93,23 @@ export function useCalculadora(idCliente: string, idAplicacao: string) {
   }, [idCliente, idAplicacao, showToast])
 
   const removerCalculo = useCallback(async (id: string) => {
+    if (!idCliente) {
+      showToast('Cliente é necessário para remover o cálculo.')
+      return
+    }
+
     const confirmar = window.confirm('Deseja remover este cálculo do histórico?')
     if (!confirmar) return
 
     try {
-      await firestoreCalculadoraService.remover(id)
+      await firestoreCalculadoraService.remover(idCliente, id)
       setHistorico(prev => prev.filter(c => c.id !== id))
       showToast('Cálculo removido.')
     } catch (error) {
       console.error(error)
       showToast('Não foi possível remover o cálculo.')
     }
-  }, [showToast])
+  }, [idCliente, showToast])
 
   return {
     historico,

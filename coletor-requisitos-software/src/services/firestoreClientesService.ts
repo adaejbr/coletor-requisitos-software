@@ -78,7 +78,15 @@ export const firestoreClientesService = {
 
   async adicionarCliente(cliente: Cliente): Promise<Cliente> {
     try {
-      const clienteValidado = validarCliente(cliente)
+      const usuarioAtual = firebaseAuth.currentUser
+      if (!usuarioAtual) {
+        throw new Error('É necessário entrar para cadastrar clientes.')
+      }
+
+      const clienteValidado = validarCliente({
+        ...cliente,
+        ownerId: usuarioAtual.uid,
+      })
       const db = getDb()
       const docRef = doc(db, COLLECTION_CLIENTES, clienteValidado.id)
       await setDoc(docRef, {
@@ -106,9 +114,18 @@ export const firestoreClientesService = {
       }
 
       const clienteAtual = clienteFromDoc(docSnap)
+      const usuarioAtual = firebaseAuth.currentUser
+      if (!usuarioAtual) {
+        throw new Error('É necessário entrar para atualizar clientes.')
+      }
+
       const clienteValidado = validarCliente({
         ...clienteAtual,
         ...clienteAtualizado,
+        ownerId: clienteAtual.ownerId,
+        sharedWith: clienteAtual.ownerId === usuarioAtual.uid
+          ? clienteAtualizado.sharedWith ?? clienteAtual.sharedWith
+          : clienteAtual.sharedWith,
         dataUltimaAlteracao: clienteAtualizado.dataUltimaAlteracao ?? new Date(),
       })
 

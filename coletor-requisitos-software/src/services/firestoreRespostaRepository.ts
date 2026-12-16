@@ -7,7 +7,6 @@ import {
   updateDoc,
   query,
   where,
-  orderBy,
   serverTimestamp,
   Timestamp,
   type DocumentData,
@@ -17,6 +16,7 @@ import { firebaseDb } from '../config/firebase'
 import type { RespostaBriefing } from '../types/briefing'
 import { validarRespostaBriefing } from '../utils/validators'
 
+const COLLECTION_CLIENTES = 'clientes'
 const COLLECTION_RESPOSTAS = 'respostas'
 
 function getDb(): Firestore {
@@ -41,28 +41,17 @@ function respostaFromDoc(doc: DocumentData): RespostaBriefing {
 }
 
 export const firestoreRespostaRepository = {
-  async listarTodos(): Promise<RespostaBriefing[]> {
-    try {
-      const db = getDb()
-      const snapshot = await getDocs(collection(db, COLLECTION_RESPOSTAS))
-      return snapshot.docs.map((doc) => validarRespostaBriefing(respostaFromDoc(doc)))
-    } catch (error) {
-      console.error('Erro ao listar respostas de briefing:', error)
-      throw error
-    }
-  },
-
   async listarPorAplicacao(idCliente: string, idAplicacao: string): Promise<RespostaBriefing[]> {
     try {
       const db = getDb()
       const q = query(
-        collection(db, COLLECTION_RESPOSTAS),
-        where('idCliente', '==', idCliente),
+        collection(db, COLLECTION_CLIENTES, idCliente, COLLECTION_RESPOSTAS),
         where('idAplicacao', '==', idAplicacao),
-        orderBy('atualizadoEm', 'desc'),
       )
       const snapshot = await getDocs(q)
-      return snapshot.docs.map((doc) => validarRespostaBriefing(respostaFromDoc(doc)))
+      return snapshot.docs
+        .map((doc) => validarRespostaBriefing(respostaFromDoc(doc)))
+        .sort((a, b) => b.atualizadoEm.localeCompare(a.atualizadoEm))
     } catch (error) {
       console.error('Erro ao listar respostas por aplicação:', error)
       throw error
@@ -77,14 +66,13 @@ export const firestoreRespostaRepository = {
     try {
       const db = getDb()
       const q = query(
-        collection(db, COLLECTION_RESPOSTAS),
-        where('idCliente', '==', idCliente),
+        collection(db, COLLECTION_CLIENTES, idCliente, COLLECTION_RESPOSTAS),
         where('idAplicacao', '==', idAplicacao),
-        where('idFormulario', '==', idFormulario),
       )
       const snapshot = await getDocs(q)
       if (snapshot.empty) return null
-      return validarRespostaBriefing(respostaFromDoc(snapshot.docs[0]))
+      const resposta = snapshot.docs.find((documento) => documento.data().idFormulario === idFormulario)
+      return resposta ? validarRespostaBriefing(respostaFromDoc(resposta)) : null
     } catch (error) {
       console.error('Erro ao buscar resposta por formulário e aplicação:', error)
       throw error
@@ -95,7 +83,13 @@ export const firestoreRespostaRepository = {
     try {
       const respostaValidada = validarRespostaBriefing(resposta)
       const db = getDb()
-      const docRef = doc(db, COLLECTION_RESPOSTAS, respostaValidada.id)
+      const docRef = doc(
+        db,
+        COLLECTION_CLIENTES,
+        respostaValidada.idCliente,
+        COLLECTION_RESPOSTAS,
+        respostaValidada.id,
+      )
       const docSnap = await getDoc(docRef)
 
       if (docSnap.exists()) {

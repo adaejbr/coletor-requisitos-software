@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useParams } from 'react-router-dom'
+import { useAuth } from '@/context/AuthContext'
 import { useCalculadora } from '@/hooks/useCalculadora'
 import { formatCurrency } from '@/services/calculadora'
 import { TECNOLOGIAS, COMPLEXIDADES, PERCENTUAIS_MANUTENCAO } from '@/types/calculadora'
@@ -9,6 +10,7 @@ import type { CalculadoraInputs, CalculadoraResultado } from '@/types/calculador
 
 export default function CalculadoraPage() {
   const { clienteId, aplicacaoId } = useParams()
+  const { user, loading: authLoading } = useAuth()
   const {
     historico,
     loading,
@@ -20,7 +22,7 @@ export default function CalculadoraPage() {
     calcular,
     salvarCalculo,
     removerCalculo,
-  } = useCalculadora(clienteId!, aplicacaoId!)
+  } = useCalculadora(clienteId, aplicacaoId)
 
   const [inputs, setInputs] = useState<CalculadoraInputs>(() => {
       const today = new Date()
@@ -41,11 +43,16 @@ export default function CalculadoraPage() {
   const [errors, setErrors] = useState<Partial<Record<keyof CalculadoraInputs, string>>>({})
 
   useEffect(() => {
-    carregarHistorico()
+    if (authLoading || !user || !clienteId || !aplicacaoId) return
+    void carregarHistorico()
+  }, [authLoading, user, clienteId, aplicacaoId, carregarHistorico])
+
+  useEffect(() => {
+    if (authLoading || !user || !clienteId || !aplicacaoId) return
     if (!cotacao && !cotacaoLoading) {
-      buscarCotacao()
+      void buscarCotacao()
     }
-  }, [carregarHistorico, buscarCotacao, cotacao, cotacaoLoading])
+  }, [authLoading, user, clienteId, aplicacaoId, buscarCotacao, cotacao, cotacaoLoading])
 
   const validate = (): boolean => {
     const newErrors: Partial<Record<keyof CalculadoraInputs, string>> = {}

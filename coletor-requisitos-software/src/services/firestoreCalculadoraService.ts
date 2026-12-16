@@ -8,7 +8,6 @@ import {
   deleteDoc,
   query,
   where,
-  orderBy,
   serverTimestamp,
   type DocumentData,
   type Firestore,
@@ -17,6 +16,7 @@ import { firebaseDb } from '../config/firebase'
 import type { CalculoSalvo } from '../types/calculadora'
 
 const COLLECTION_CALCULOS = 'calculos'
+const COLLECTION_CLIENTES = 'clientes'
 
 function getDb(): Firestore {
   return firebaseDb
@@ -40,23 +40,23 @@ export const firestoreCalculadoraService = {
     try {
       const db = getDb()
       const q = query(
-        collection(db, COLLECTION_CALCULOS),
-        where('idCliente', '==', idCliente),
+        collection(db, COLLECTION_CLIENTES, idCliente, COLLECTION_CALCULOS),
         where('idAplicacao', '==', idAplicacao),
-        orderBy('criadoEm', 'desc'),
       )
       const snapshot = await getDocs(q)
-      return snapshot.docs.map((doc) => calculoFromDoc(doc))
+      return snapshot.docs
+        .map((doc) => calculoFromDoc(doc))
+        .sort((a, b) => b.criadoEm.localeCompare(a.criadoEm))
     } catch (error) {
       console.error('Erro ao listar cálculos:', error)
       throw error
     }
   },
 
-  async buscarPorId(id: string): Promise<CalculoSalvo | null> {
+  async buscarPorId(idCliente: string, id: string): Promise<CalculoSalvo | null> {
     try {
       const db = getDb()
-      const docRef = doc(db, COLLECTION_CALCULOS, id)
+      const docRef = doc(db, COLLECTION_CLIENTES, idCliente, COLLECTION_CALCULOS, id)
       const docSnap = await getDoc(docRef)
       if (!docSnap.exists()) return null
       return calculoFromDoc(docSnap)
@@ -69,7 +69,7 @@ export const firestoreCalculadoraService = {
   async salvar(calculo: CalculoSalvo): Promise<CalculoSalvo> {
     try {
       const db = getDb()
-      const docRef = doc(db, COLLECTION_CALCULOS, calculo.id)
+      const docRef = doc(db, COLLECTION_CLIENTES, calculo.idCliente, COLLECTION_CALCULOS, calculo.id)
       const docSnap = await getDoc(docRef)
 
       const dataToSave = {
@@ -94,10 +94,10 @@ export const firestoreCalculadoraService = {
     }
   },
 
-  async remover(id: string): Promise<void> {
+  async remover(idCliente: string, id: string): Promise<void> {
     try {
       const db = getDb()
-      const docRef = doc(db, COLLECTION_CALCULOS, id)
+      const docRef = doc(db, COLLECTION_CLIENTES, idCliente, COLLECTION_CALCULOS, id)
       await deleteDoc(docRef)
     } catch (error) {
       console.error('Erro ao remover cálculo:', error)

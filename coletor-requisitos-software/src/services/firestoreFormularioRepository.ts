@@ -38,17 +38,25 @@ function formularioFromDoc(doc: DocumentData): FormularioBriefing {
 export const firestoreFormularioRepository = {
   async listar(userId: string): Promise<FormularioBriefing[]> {
     try {
+      if (!userId.trim()) {
+        throw new Error('É necessário entrar para listar formulários de briefing.')
+      }
+
       const db = getDb()
       const snapshot = await getDocs(collection(db, COLLECTION_FORMULARIOS))
-      return snapshot.docs.map((doc) => validarFormularioBriefing(formularioFromDoc(doc))).filter(form => form.ownerId === userId || form.sharedWith.includes(userId))
+      return snapshot.docs.map((doc) => validarFormularioBriefing(formularioFromDoc(doc)))
     } catch (error) {
       console.error('Erro ao listar formulários de briefing:', error)
       throw error
     }
   },
 
-  async buscarPorId(id: string): Promise<FormularioBriefing | null> {
+  async buscarPorId(id: string, userId: string): Promise<FormularioBriefing | null> {
     try {
+      if (!userId.trim()) {
+        throw new Error('É necessário entrar para buscar formulários de briefing.')
+      }
+
       const db = getDb()
       const docRef = doc(db, COLLECTION_FORMULARIOS, id)
       const docSnap = await getDoc(docRef)
@@ -60,14 +68,23 @@ export const firestoreFormularioRepository = {
     }
   },
 
-  async salvar(formulario: FormularioBriefing): Promise<FormularioBriefing> {
+  async salvar(formulario: FormularioBriefing, userId: string): Promise<FormularioBriefing> {
     try {
+      if (!userId.trim()) {
+        throw new Error('É necessário entrar para salvar formulários de briefing.')
+      }
+
       const formValidado = validarFormularioBriefing(formulario)
       const db = getDb()
       const docRef = doc(db, COLLECTION_FORMULARIOS, formValidado.id)
       const docSnap = await getDoc(docRef)
 
       if (docSnap.exists()) {
+        const formularioAtual = validarFormularioBriefing(formularioFromDoc(docSnap))
+        if (formularioAtual.ownerId !== userId) {
+          throw new Error('Somente o proprietário pode editar este formulário.')
+        }
+
         await updateDoc(docRef, {
           nome: formValidado.nome,
           descricao: formValidado.descricao,
@@ -76,27 +93,40 @@ export const firestoreFormularioRepository = {
           secoes: formValidado.secoes,
           atualizadoEm: serverTimestamp(),
         })
+
+        return {
+          ...formValidado,
+          ownerId: formularioAtual.ownerId,
+          sharedWith: formularioAtual.sharedWith,
+        }
       } else {
+        const formularioNovo = {
+          ...formValidado,
+          ownerId: userId,
+        }
+
         await setDoc(docRef, {
-          nome: formValidado.nome,
-          descricao: formValidado.descricao,
-          ativo: formValidado.ativo,
-          versao: formValidado.versao,
-          secoes: formValidado.secoes,
+          nome: formularioNovo.nome,
+          descricao: formularioNovo.descricao,
+          ativo: formularioNovo.ativo,
+          versao: formularioNovo.versao,
+          secoes: formularioNovo.secoes,
+          ownerId: formularioNovo.ownerId,
+          sharedWith: formularioNovo.sharedWith,
           criadoEm: serverTimestamp(),
           atualizadoEm: serverTimestamp(),
         })
-      }
 
-      return formValidado
+        return formularioNovo
+      }
     } catch (error) {
       console.error('Erro ao salvar formulário de briefing:', error)
       throw error
     }
   },
 
-  async inativar(id: string): Promise<FormularioBriefing> {
-    const formulario = await this.buscarPorId(id)
+  async inativar(id: string, userId: string): Promise<FormularioBriefing> {
+    const formulario = await this.buscarPorId(id, userId)
 
     if (!formulario) {
       throw new Error('Formulário de briefing não encontrado.')
@@ -106,11 +136,11 @@ export const firestoreFormularioRepository = {
       ...formulario,
       ativo: false,
       atualizadoEm: new Date().toISOString(),
-    })
+    }, userId)
   },
 
-  async reativar(id: string): Promise<FormularioBriefing> {
-    const formulario = await this.buscarPorId(id)
+  async reativar(id: string, userId: string): Promise<FormularioBriefing> {
+    const formulario = await this.buscarPorId(id, userId)
 
     if (!formulario) {
       throw new Error('Formulário de briefing não encontrado.')
@@ -120,7 +150,7 @@ export const firestoreFormularioRepository = {
       ...formulario,
       ativo: true,
       atualizadoEm: new Date().toISOString(),
-    })
+    }, userId)
   },
 }
 

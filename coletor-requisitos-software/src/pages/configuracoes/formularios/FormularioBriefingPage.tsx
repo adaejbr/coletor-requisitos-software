@@ -2,11 +2,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { v4 as uuidv4 } from 'uuid'
+import { Button } from '@/components/buttons'
 import { FormularioBriefingBuilder } from '@/components/briefing/FormularioBriefingBuilder'
 import { useBriefingForms } from '@/hooks/useBriefingForms'
+import { useAuth } from '@/context/AuthContext'
 import type { FormularioBriefing } from '@/types/briefing'
 
-const criarFormularioPadrao = (): FormularioBriefing => ({
+const criarFormularioPadrao = (ownerId: string): FormularioBriefing => ({
   id: uuidv4(),
   nome: '',
   descricao: '',
@@ -16,24 +18,27 @@ const criarFormularioPadrao = (): FormularioBriefing => ({
   criadoEm: new Date().toISOString(),
   atualizadoEm: new Date().toISOString(),
   sharedWith: [],
-  ownerId: ''
+  ownerId,
 })
 
 export default function FormularioBriefingPage() {
   const { idFormulario } = useParams()
   const navigate = useNavigate()
+  const { user } = useAuth()
   const { formularios, loading, salvarFormulario } = useBriefingForms()
   const [formularioInicial, setFormularioInicial] = useState<FormularioBriefing | null>(null)
 
   useEffect(() => {
     if (!idFormulario) {
-      setFormularioInicial(criarFormularioPadrao())
+      if (user) {
+        setFormularioInicial(criarFormularioPadrao(user.uid))
+      }
       return
     }
 
     const encontrado = formularios.find((formulario) => formulario.id === idFormulario)
-    setFormularioInicial(encontrado ?? criarFormularioPadrao())
-  }, [formularios, idFormulario])
+    setFormularioInicial(encontrado ?? null)
+  }, [formularios, idFormulario, user])
 
   const titulo = useMemo(
     () => (idFormulario ? 'Editar formulário' : 'Novo formulário'),
@@ -46,6 +51,7 @@ export default function FormularioBriefingPage() {
       criadoEm: formulario.criadoEm || new Date().toISOString(),
       atualizadoEm: new Date().toISOString(),
       versao: formulario.versao || 1,
+      ownerId: formulario.ownerId || user?.uid || '',
     }
 
     await salvarFormulario(formularioCompleto)
@@ -57,6 +63,32 @@ export default function FormularioBriefingPage() {
       <section className="page">
         <div className="empty-state">
           <p>Carregando formulário...</p>
+        </div>
+      </section>
+    )
+  }
+
+  if (idFormulario && !formularioInicial) {
+    return (
+      <section className="page">
+        <div className="empty-state">
+          <p>Formulário não encontrado ou sem acesso de edição.</p>
+          <Button type="button" variant="secondary" onClick={() => navigate('/configuracoes/formularios')}>
+            Voltar aos formulários
+          </Button>
+        </div>
+      </section>
+    )
+  }
+
+  if (idFormulario && formularioInicial && formularioInicial.ownerId !== user?.uid) {
+    return (
+      <section className="page">
+        <div className="empty-state">
+          <p>Somente o proprietário pode editar este formulário.</p>
+          <Button type="button" variant="secondary" onClick={() => navigate('/configuracoes/formularios')}>
+            Voltar aos formulários
+          </Button>
         </div>
       </section>
     )

@@ -1,13 +1,24 @@
 import { useCallback, useEffect, useState } from 'react'
 import { firestoreRespostaRepository } from '../services/firestoreRespostaRepository'
+import { useAuth } from '../context/AuthContext'
 import type { RespostaBriefing } from '../types/briefing'
 
 export function useBriefingResponses(idCliente?: string, idAplicacao?: string) {
+  const { user, loading: authLoading } = useAuth()
   const [respostas, setRespostas] = useState<RespostaBriefing[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
   const refresh = useCallback(async () => {
+    if (authLoading) return
+
+    if (!user) {
+      setRespostas([])
+      setError(null)
+      setLoading(false)
+      return
+    }
+
     if (!idCliente || !idAplicacao) {
       setRespostas([])
       setLoading(false)
@@ -26,7 +37,7 @@ export function useBriefingResponses(idCliente?: string, idAplicacao?: string) {
     } finally {
       setLoading(false)
     }
-  }, [idAplicacao, idCliente])
+  }, [authLoading, idAplicacao, idCliente, user])
 
   const salvarResposta = useCallback(async (resposta: RespostaBriefing) => {
     const saved = await firestoreRespostaRepository.salvar(resposta)
@@ -61,6 +72,17 @@ export function useBriefingResponses(idCliente?: string, idAplicacao?: string) {
   useEffect(() => {
       let mounted = true
       const loadData = async () => {
+        if (authLoading) return
+
+        if (!user) {
+          if (mounted) {
+            setRespostas([])
+            setError(null)
+            setLoading(false)
+          }
+          return
+        }
+
         if (!idCliente || !idAplicacao) {
           if (mounted) {
             setRespostas([])
@@ -90,7 +112,7 @@ export function useBriefingResponses(idCliente?: string, idAplicacao?: string) {
       }
       loadData()
       return () => { mounted = false }
-    }, [idAplicacao, idCliente])
+    }, [authLoading, idAplicacao, idCliente, user])
 
   return {
     respostas,
