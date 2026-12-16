@@ -101,21 +101,26 @@ export const entidadeSchema = z.object({
 
 export const funcionalidadeSchema = z.object({
   id: z.string().trim().min(1, 'O identificador da funcionalidade é obrigatório.'),
+  ownerId: z.string().default(''),
   nome: z.string().trim().min(1, 'O nome da funcionalidade é obrigatório.'),
   descricao: z.string().trim().min(1, 'A descrição da funcionalidade é obrigatória.'),
   pontosImportantes: z.string().trim().min(1, 'Informe os pontos importantes.'),
   usuarios: z.array(usuarioSchema).min(1, 'Informe pelo menos um usuário.'),
   entidades: z.array(entidadeSchema).min(1, 'Informe pelo menos uma entidade.'),
+  sharedWith: z.array(z.string()).default([]),
 })
 
 export const aplicacaoSchema = z.object({
   id: z.string().trim().min(1, 'O identificador da aplicação é obrigatório.'),
+  ownerId: z.string().default(''),
   nome: z.string().trim().min(1, 'O nome da aplicação é obrigatório.'),
   funcionalidades: z.array(funcionalidadeSchema).default([]),
+  sharedWith: z.array(z.string()).default([]),
 })
 
 export const clienteSchema = z.object({
   id: z.string().trim().min(1, 'O identificador do cliente é obrigatório.'),
+  ownerId: z.string().default(''),
   nome: z.string().trim().min(1, 'O nome do cliente é obrigatório.'),
   dataUltimaAlteracao: z.coerce
     .date()
@@ -124,6 +129,7 @@ export const clienteSchema = z.object({
     }),
   status: clienteStatusSchema,
   aplicacoes: z.array(aplicacaoSchema).default([]),
+  sharedWith: z.array(z.string()).default([]),
 })
 
 export function isValidClienteStatus(status: string): status is ClienteStatus {

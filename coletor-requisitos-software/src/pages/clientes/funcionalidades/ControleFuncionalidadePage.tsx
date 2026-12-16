@@ -9,6 +9,7 @@ import { useClientes } from '@/hooks/useClientes'
 import type { Funcionalidade } from '@/types'
 import './ControleFuncionalidadePage.css'
 import { Button, ButtonLink } from '@/components/buttons'
+import { useAuth } from '@/context/AuthContext'
 
 const usuarioSchema = z.object({
   nome: z.string().trim().min(1, 'O nome do usuário é obrigatório.'),
@@ -43,6 +44,7 @@ const getDefaultEntityPosition = (index: number): EntityPosition => ({
 export default function NovaFuncionalidadePage() {
   const { clienteId, aplicacaoId, funcionalidadeId } = useParams()
   const navigate = useNavigate()
+  const { user } = useAuth()
   const { buscarFuncionalidade, adicionarFuncionalidade, atualizarFuncionalidade } = useClientes()
   const isEditMode = Boolean(funcionalidadeId)
   const [isLoading, setIsLoading] = useState(isEditMode)
@@ -266,6 +268,11 @@ export default function NovaFuncionalidadePage() {
       return
     }
 
+    if (!user) {
+      navigate('/login', { replace: true })
+      return
+    }
+
     const entityIdsByFieldId = new Map<string, string>()
     const entidadesPayload = values.entidades.map((entidade, index) => {
       const fieldId = entidadesField.fields[index]?.id
@@ -318,6 +325,7 @@ export default function NovaFuncionalidadePage() {
 
     const payload = {
       id: isEditMode && funcionalidadeId ? funcionalidadeId : crypto.randomUUID(),
+      ownerId: loadedFuncionalidade?.ownerId ?? user.uid,
       nome: values.nome.trim(),
       descricao: values.descricao.trim(),
       pontosImportantes: values.pontosImportantes.trim(),
@@ -334,6 +342,7 @@ export default function NovaFuncionalidadePage() {
           relacionamentos: relacoes,
         }
       }),
+      sharedWith: loadedFuncionalidade?.sharedWith ?? [],
     }
 
     if (isEditMode && funcionalidadeId) {

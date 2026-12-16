@@ -29,40 +29,40 @@ function App() {
       <Routes>
         <Route path="/login" element={<LoginPage />} />
 
-        <Route element={<ProtectedRoute><HomePage /></ProtectedRoute>} />
+        <Route path="/" element={<ProtectedRoute><HomePage /></ProtectedRoute>} />
 
-        <Route element={<ProtectedRoute><HomeTutoriaisPage /></ProtectedRoute>} path="/tutoriais">
-          <Route path="" element={<HomeTutoriaisPage />} />
-          <Route path="funcionalidade-clientes" element={<TutorialFuncionalidadeClientesPage />} />
-          <Route path="formularios-briefing/configuracao" element={<TutorialConfiguracaoFormulariosPage />} />
-          <Route path="formularios-briefing/uso" element={<TutorialUsoFormulariosPage />} />
+        <Route path="/tutoriais">
+          <Route index element={<ProtectedRoute><HomeTutoriaisPage /></ProtectedRoute>} />
+          <Route path="funcionalidade-clientes" element={<ProtectedRoute><TutorialFuncionalidadeClientesPage /></ProtectedRoute>} />
+          <Route path="formularios-briefing/configuracao" element={<ProtectedRoute><TutorialConfiguracaoFormulariosPage /></ProtectedRoute>} />
+          <Route path="formularios-briefing/uso" element={<ProtectedRoute><TutorialUsoFormulariosPage /></ProtectedRoute>} />
         </Route>
 
-        <Route element={<ProtectedRoute><ConfiguracaoPage /></ProtectedRoute>} path="/configuracoes">
-          <Route path="" element={<ConfiguracaoPage />} />
-          <Route path="formularios" element={<FormulariosPage />} />
-          <Route path="formularios/novo" element={<FormularioBriefingPage />} />
-          <Route path="formularios/:idFormulario/editar" element={<FormularioBriefingPage />} />
+        <Route path="/configuracoes">
+          <Route index element={<ProtectedRoute><ConfiguracaoPage /></ProtectedRoute>} />
+          <Route path="formularios" element={<ProtectedRoute><FormulariosPage /></ProtectedRoute>} />
+          <Route path="formularios/novo" element={<ProtectedRoute><FormularioBriefingPage /></ProtectedRoute>} />
+          <Route path="formularios/:idFormulario/editar" element={<ProtectedRoute><FormularioBriefingPage /></ProtectedRoute>} />
         </Route>
 
-        <Route element={<ProtectedRoute><ClientesPage /></ProtectedRoute>} path="/clientes">
-          <Route path="" element={<ClientesPage />} />
-          <Route path="novo" element={<NovoClientePage />} />
+        <Route path="/clientes">
+          <Route index element={<ProtectedRoute><ClientesPage /></ProtectedRoute>} />
+          <Route path="novo" element={<ProtectedRoute><NovoClientePage /></ProtectedRoute>} />
           <Route path=":clienteId">
-            <Route index element={<DetalhesClientePage />} />
-            <Route path="editar" element={<NovoClientePage />} />
+            <Route index element={<ProtectedRoute><DetalhesClientePage /></ProtectedRoute>} />
+            <Route path="editar" element={<ProtectedRoute><NovoClientePage /></ProtectedRoute>} />
             <Route path="aplicacoes">
-              <Route path="nova" element={<NovaAplicacaoPage />} />
+              <Route path="nova" element={<ProtectedRoute><NovaAplicacaoPage /></ProtectedRoute>} />
               <Route path=":aplicacaoId">
-                <Route index element={<DetalhesAplicacaoPage />} />
-                <Route path="briefing" element={<DetalhesAplicacaoBriefingPage />} />
-                <Route path="calculadora" element={<CalculadoraPage />} />
-                <Route path="editar" element={<NovaAplicacaoPage />} />
+                <Route index element={<ProtectedRoute><DetalhesAplicacaoPage /></ProtectedRoute>} />
+                <Route path="briefing" element={<ProtectedRoute><DetalhesAplicacaoBriefingPage /></ProtectedRoute>} />
+                <Route path="calculadora" element={<ProtectedRoute><CalculadoraPage /></ProtectedRoute>} />
+                <Route path="editar" element={<ProtectedRoute><NovaAplicacaoPage /></ProtectedRoute>} />
                 <Route path="funcionalidades">
-                  <Route path="nova" element={<NovaFuncionalidadePage />} />
+                  <Route path="nova" element={<ProtectedRoute><NovaFuncionalidadePage /></ProtectedRoute>} />
                   <Route path=":funcionalidadeId">
-                    <Route path="editar" element={<NovaFuncionalidadePage />} />
-                    <Route path="visualizar" element={<VisualizarFuncionalidadePage />} />
+                    <Route path="editar" element={<ProtectedRoute><NovaFuncionalidadePage /></ProtectedRoute>} />
+                    <Route path="visualizar" element={<ProtectedRoute><VisualizarFuncionalidadePage /></ProtectedRoute>} />
                   </Route>
                 </Route>
               </Route>

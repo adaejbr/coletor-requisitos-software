@@ -7,6 +7,7 @@ import { Button, ButtonLink } from '@/components/buttons'
 import { useToast } from '@/components/toast-provider/ToastProvider'
 import { FormCard } from '@/components/cards'
 import { useClientes } from '@/hooks/useClientes'
+import { useAuth } from '@/context/AuthContext'
 
 const schema = z.object({
   nome: z.string().trim().min(1, 'O nome da aplicação é obrigatório.'),
@@ -18,6 +19,7 @@ export default function NovaAplicacaoPage() {
   const { clienteId, aplicacaoId } = useParams()
   const navigate = useNavigate()
   const { showToast } = useToast()
+  const { user } = useAuth()
   const { buscarAplicacao, adicionarAplicacao, atualizarAplicacao } = useClientes()
   const isEditMode = Boolean(aplicacaoId)
   const [isLoading, setIsLoading] = useState(isEditMode)
@@ -62,10 +64,16 @@ export default function NovaAplicacaoPage() {
         })
         showToast('Aplicação atualizada com sucesso.')
       } else {
+        if (!user) {
+          throw new Error('É necessário entrar para cadastrar uma aplicação.')
+        }
+
         await adicionarAplicacao(clienteId, {
           id: crypto.randomUUID(),
+          ownerId: user.uid,
           nome: values.nome.trim(),
           funcionalidades: [],
+          sharedWith: [],
         })
         showToast('Aplicação salva com sucesso.')
       }

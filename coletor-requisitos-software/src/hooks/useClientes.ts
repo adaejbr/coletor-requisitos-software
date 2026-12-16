@@ -44,6 +44,14 @@ export function useClientes() {
     return saved
   }, [])
 
+  const adicionarUsuarioCompartilhado = useCallback(async (clienteId: string, userId: string) => {
+    await firestoreClientesService.adicionarUsuarioCompartilhado(clienteId, userId)
+  }, [])
+
+  const removerUsuarioCompartilhado = useCallback(async (clienteId: string, userId: string) => {
+    await firestoreClientesService.removerUsuarioCompartilhado(clienteId, userId)
+  }, [])
+
   const removerCliente = useCallback(async (clienteId: string) => {
     await firestoreClientesService.removerCliente(clienteId)
     setClientes((prev) => prev.filter((item) => item.id !== clienteId))
@@ -145,6 +153,8 @@ export function useClientes() {
     buscarCliente,
     adicionarCliente,
     atualizarCliente,
+    adicionarUsuarioCompartilhado,
+    removerUsuarioCompartilhado,
     removerCliente,
     // Aplicações
     buscarAplicacao,

@@ -8,6 +8,7 @@ import { useToast } from '@/components/toast-provider/ToastProvider'
 import { FormCard } from '@/components/cards'
 import { useClientes } from '@/hooks/useClientes'
 import { CLIENTE_STATUS } from '@/types'
+import { useAuth } from '@/context/AuthContext'
 
 const schema = z.object({
   nome: z.string().trim().min(1, 'O nome do cliente é obrigatório.'),
@@ -20,6 +21,7 @@ export default function NovoClientePage() {
   const navigate = useNavigate()
   const { clienteId } = useParams()
   const { showToast } = useToast()
+  const { user } = useAuth()
   const { buscarCliente, adicionarCliente, atualizarCliente } = useClientes()
   const isEditMode = Boolean(clienteId)
   const [isLoading, setIsLoading] = useState(isEditMode)
@@ -66,12 +68,18 @@ export default function NovoClientePage() {
         })
         showToast('Cliente atualizado com sucesso.')
       } else {
+        if (!user) {
+          throw new Error('É necessário entrar para cadastrar um cliente.')
+        }
+
         const novoCliente = {
           id: crypto.randomUUID(),
+          ownerId: user.uid,
           nome: values.nome.trim(),
           status: values.status,
           dataUltimaAlteracao: new Date(),
           aplicacoes: [],
+          sharedWith: [],
         }
 
         await adicionarCliente(novoCliente)

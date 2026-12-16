@@ -24,25 +24,31 @@ export interface Entidade {
 
 export interface Funcionalidade {
   id: string
+  ownerId: string
   nome: string
   descricao: string
   pontosImportantes: string
   usuarios: Usuario[]
   entidades: Entidade[]
+  sharedWith: string[]
 }
 
 export interface Aplicacao {
   id: string
+  ownerId: string
   nome: string
   funcionalidades: Funcionalidade[]
+  sharedWith: string[]
 }
 
 export interface Cliente {
   id: string
+  ownerId: string
   nome: string
   dataUltimaAlteracao: Date
   status: ClienteStatus
   aplicacoes: Aplicacao[]
+  sharedWith: string[]
 }
 
 export * from './briefing'

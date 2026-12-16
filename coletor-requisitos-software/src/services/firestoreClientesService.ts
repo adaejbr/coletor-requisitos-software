@@ -3,14 +3,18 @@ import {
   doc,
   getDoc,
   getDocs,
+  arrayRemove,
+  arrayUnion,
+  query,
   setDoc,
   updateDoc,
   deleteDoc,
   serverTimestamp,
+  where,
   type DocumentData,
   type Firestore,
 } from 'firebase/firestore'
-import { firebaseDb } from '../config/firebase'
+import { firebaseAuth, firebaseDb } from '../config/firebase'
 import type { Cliente, Aplicacao, Funcionalidade } from '../types'
 import { validarCliente } from '../utils/validators'
 import { z } from 'zod'
@@ -25,19 +29,34 @@ function clienteFromDoc(doc: DocumentData): Cliente {
   const data = doc.data()
   return {
     id: doc.id,
+    ownerId: data.ownerId,
     nome: data.nome,
     dataUltimaAlteracao: data.dataUltimaAlteracao?.toDate() ?? new Date(),
     status: data.status,
     aplicacoes: data.aplicacoes ?? [],
+    sharedWith: data.sharedWith ?? [],
   }
 }
 
 export const firestoreClientesService = {
   async listarClientes(): Promise<Cliente[]> {
     try {
+      const usuarioAtual = firebaseAuth.currentUser
+      if (!usuarioAtual) {
+        throw new Error('É necessário entrar para listar os clientes.')
+      }
+
       const db = getDb()
-      const snapshot = await getDocs(collection(db, COLLECTION_CLIENTES))
-      return snapshot.docs.map((doc) => validarCliente(clienteFromDoc(doc)))
+      const clientesRef = collection(db, COLLECTION_CLIENTES)
+      const [proprios, compartilhados] = await Promise.all([
+        getDocs(query(clientesRef, where('ownerId', '==', usuarioAtual.uid))),
+        getDocs(query(clientesRef, where('sharedWith', 'array-contains', usuarioAtual.uid))),
+      ])
+      const documentos = new Map([...proprios.docs, ...compartilhados.docs].map((documento) => [
+        documento.id,
+        documento,
+      ]))
+      return [...documentos.values()].map((documento) => validarCliente(clienteFromDoc(documento)))
     } catch (error) {
       console.error('Erro ao listar clientes:', error)
       throw error
@@ -63,10 +82,12 @@ export const firestoreClientesService = {
       const db = getDb()
       const docRef = doc(db, COLLECTION_CLIENTES, clienteValidado.id)
       await setDoc(docRef, {
+          ownerId: clienteValidado.ownerId,
         nome: clienteValidado.nome,
         dataUltimaAlteracao: serverTimestamp(),
         status: clienteValidado.status,
         aplicacoes: clienteValidado.aplicacoes,
+          sharedWith: clienteValidado.sharedWith,
       })
       return clienteValidado
     } catch (error) {
@@ -92,15 +113,79 @@ export const firestoreClientesService = {
       })
 
       await updateDoc(docRef, {
+          ownerId: clienteValidado.ownerId,
         nome: clienteValidado.nome,
         dataUltimaAlteracao: serverTimestamp(),
         status: clienteValidado.status,
         aplicacoes: clienteValidado.aplicacoes,
+          sharedWith: clienteValidado.sharedWith,
       })
 
       return clienteValidado
     } catch (error) {
       console.error('Erro ao atualizar cliente:', error)
+      throw error
+    }
+  },
+
+  async adicionarUsuarioCompartilhado(clienteId: string, userId: string): Promise<void> {
+    try {
+      const usuarioAtual = firebaseAuth.currentUser
+      if (!usuarioAtual) {
+        throw new Error('É necessário entrar para compartilhar o cliente.')
+      }
+
+      const uid = z.string().trim().min(1, 'Informe o UID do usuário.').parse(userId)
+      const docRef = doc(getDb(), COLLECTION_CLIENTES, clienteId)
+      const docSnap = await getDoc(docRef)
+
+      if (!docSnap.exists()) {
+        throw new Error('Cliente não encontrado.')
+      }
+
+      if (docSnap.data().ownerId !== usuarioAtual.uid) {
+        throw new Error('Somente o proprietário pode compartilhar este cliente.')
+      }
+
+      if (uid === usuarioAtual.uid) {
+        throw new Error('O proprietário já tem acesso a este cliente.')
+      }
+
+      await updateDoc(docRef, {
+        sharedWith: arrayUnion(uid),
+        dataUltimaAlteracao: serverTimestamp(),
+      })
+    } catch (error) {
+      console.error('Erro ao compartilhar cliente:', error)
+      throw error
+    }
+  },
+
+  async removerUsuarioCompartilhado(clienteId: string, userId: string): Promise<void> {
+    try {
+      const usuarioAtual = firebaseAuth.currentUser
+      if (!usuarioAtual) {
+        throw new Error('É necessário entrar para alterar o compartilhamento.')
+      }
+
+      const uid = z.string().trim().min(1, 'Informe o UID do usuário.').parse(userId)
+      const docRef = doc(getDb(), COLLECTION_CLIENTES, clienteId)
+      const docSnap = await getDoc(docRef)
+
+      if (!docSnap.exists()) {
+        throw new Error('Cliente não encontrado.')
+      }
+
+      if (docSnap.data().ownerId !== usuarioAtual.uid) {
+        throw new Error('Somente o proprietário pode alterar o compartilhamento deste cliente.')
+      }
+
+      await updateDoc(docRef, {
+        sharedWith: arrayRemove(uid),
+        dataUltimaAlteracao: serverTimestamp(),
+      })
+    } catch (error) {
+      console.error('Erro ao remover acesso ao cliente:', error)
       throw error
     }
   },
@@ -130,8 +215,10 @@ export const firestoreClientesService = {
 
       const novaAplicacao = z.object({
         id: z.string().min(1),
+        ownerId: z.string().default(cliente.ownerId),
         nome: z.string().min(1),
         funcionalidades: z.array(z.any()).default([]),
+        sharedWith: z.array(z.string()).default(cliente.sharedWith),
       }).parse(aplicacao)
 
       const clienteAtualizado = {
@@ -230,11 +317,13 @@ export const firestoreClientesService = {
 
       const funcionalidadeValida = z.object({
         id: z.string().min(1),
+        ownerId: z.string().default(cliente.ownerId),
         nome: z.string().min(1),
         descricao: z.string().min(1),
         pontosImportantes: z.string().min(1),
         usuarios: z.array(z.any()).default([]),
         entidades: z.array(z.any()).default([]),
+        sharedWith: z.array(z.string()).default(cliente.sharedWith),
       }).parse(funcionalidade)
 
       const clienteAtualizado = {

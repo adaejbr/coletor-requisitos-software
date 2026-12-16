@@ -34,11 +34,11 @@ function formularioFromDoc(doc: DocumentData): FormularioBriefing {
 }
 
 export const firestoreFormularioRepository = {
-  async listar(): Promise<FormularioBriefing[]> {
+  async listar(userId: string): Promise<FormularioBriefing[]> {
     try {
       const db = getDb()
       const snapshot = await getDocs(collection(db, COLLECTION_FORMULARIOS))
-      return snapshot.docs.map((doc) => validarFormularioBriefing(formularioFromDoc(doc)))
+      return snapshot.docs.map((doc) => validarFormularioBriefing(formularioFromDoc(doc))).filter(form => form.ownerId === userId || form.sharedWith.includes(userId))
     } catch (error) {
       console.error('Erro ao listar formulários de briefing:', error)
       throw error
