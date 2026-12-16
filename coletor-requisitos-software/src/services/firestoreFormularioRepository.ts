@@ -103,6 +103,7 @@ export const firestoreFormularioRepository = {
         const formularioNovo = {
           ...formValidado,
           ownerId: userId,
+          sharedWith: [],
         }
 
         await setDoc(docRef, {

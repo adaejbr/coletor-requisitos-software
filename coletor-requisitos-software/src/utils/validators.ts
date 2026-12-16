@@ -35,7 +35,7 @@ export const opcaoPerguntaBriefingSchema = z.object({
 
 export const perguntaBriefingSchema = z.object({
   id: z.string().trim().min(1, 'O identificador da pergunta é obrigatório.'),
-  enunciado: z.string().trim().min(1, 'O enunciado da pergunta é obrigatório.'),
+  enunciado: z.string().trim().default(''),
   descricaoAjuda: z.string().trim().optional(),
   tipo: tipoPerguntaBriefingSchema,
   obrigatoria: z.boolean(),
@@ -47,7 +47,7 @@ export const perguntaBriefingSchema = z.object({
 
 export const secaoBriefingSchema = z.object({
   id: z.string().trim().min(1, 'O identificador da seção é obrigatório.'),
-  titulo: z.string().trim().min(1, 'O título da seção é obrigatório.'),
+  titulo: z.string().trim().default(''),
   descricao: z.string().trim().optional(),
   ordem: z.number().int().nonnegative(),
   ativo: z.boolean(),
@@ -56,6 +56,7 @@ export const secaoBriefingSchema = z.object({
 
 export const formularioBriefingSchema = z.object({
   id: z.string().trim().min(1, 'O identificador do formulário é obrigatório.'),
+  ownerId: z.string().default(''),
   nome: z.string().trim().min(1, 'O nome do formulário é obrigatório.'),
   descricao: z.string().trim().optional(),
   ativo: z.boolean(),
@@ -63,6 +64,7 @@ export const formularioBriefingSchema = z.object({
   secoes: z.array(secaoBriefingSchema).default([]),
   criadoEm: z.string().trim().min(1, 'A data de criação é obrigatória.'),
   atualizadoEm: z.string().trim().min(1, 'A data de atualização é obrigatória.'),
+  sharedWith: z.array(z.string()).default([]),
 })
 
 export const respostaBriefingSchema = z.object({
