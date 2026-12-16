@@ -88,6 +88,11 @@ export const BREADCRUMB_ROUTES: BreadcrumbRoute[] = [
     label: 'Funcionalidade',
     parent: '/clientes/:clienteId/aplicacoes/:aplicacaoId',
   },
+    {
+      pattern: '/clientes/:clienteId/aplicacoes/:aplicacaoId/calculadora',
+      label: 'Calculadora',
+      parent: '/clientes/:clienteId/aplicacoes/:aplicacaoId',
+    },
 ]
 
 const routeMap = new Map(BREADCRUMB_ROUTES.map((route) => [route.pattern, route]))

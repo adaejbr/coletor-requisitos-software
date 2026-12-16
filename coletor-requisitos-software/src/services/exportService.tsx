@@ -1,6 +1,6 @@
 /* eslint-disable react-refresh/only-export-components */
 import { Document, Page, StyleSheet, Text, View, pdf } from '@react-pdf/renderer'
-import { storageService } from './storageService'
+import { firestoreClientesService } from './firestoreClientesService'
 import type { Cliente, Funcionalidade } from '../types'
 
 export interface AplicacaoExportPayload {
@@ -54,7 +54,7 @@ export const montarPayloadAplicacao = async (
   clienteId: string,
   aplicacaoId: string,
 ): Promise<AplicacaoExportPayload | null> => {
-  const cliente = await storageService.buscarCliente(clienteId)
+  const cliente = await firestoreClientesService.buscarCliente(clienteId)
   if (!cliente) {
     return null
   }
@@ -254,7 +254,7 @@ export const AplicacaoPDF = ({ cliente, aplicacao }: { cliente: Cliente; aplicac
 }
 
 export const exportarAplicacaoPdf = async (clienteId: string, aplicacaoId: string): Promise<void> => {
-  const cliente = await storageService.buscarCliente(clienteId)
+  const cliente = await firestoreClientesService.buscarCliente(clienteId)
   if (!cliente) {
     throw new Error('Cliente não encontrado.')
   }
