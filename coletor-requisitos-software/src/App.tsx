@@ -31,11 +31,12 @@ function App() {
 
         <Route path="/" element={<ProtectedRoute><HomePage /></ProtectedRoute>} />
 
+        /** Tutoriais serão rotas públicas, acessíveis a todos os usuários */
         <Route path="/tutoriais">
-          <Route index element={<ProtectedRoute><HomeTutoriaisPage /></ProtectedRoute>} />
-          <Route path="funcionalidade-clientes" element={<ProtectedRoute><TutorialFuncionalidadeClientesPage /></ProtectedRoute>} />
-          <Route path="formularios-briefing/configuracao" element={<ProtectedRoute><TutorialConfiguracaoFormulariosPage /></ProtectedRoute>} />
-          <Route path="formularios-briefing/uso" element={<ProtectedRoute><TutorialUsoFormulariosPage /></ProtectedRoute>} />
+          <Route index element={<HomeTutoriaisPage />} />
+          <Route path="funcionalidade-clientes" element={<TutorialFuncionalidadeClientesPage />} />
+          <Route path="formularios-briefing/configuracao" element={<TutorialConfiguracaoFormulariosPage />} />
+          <Route path="formularios-briefing/uso" element={<TutorialUsoFormulariosPage />} />
         </Route>
 
         <Route path="/configuracoes">
