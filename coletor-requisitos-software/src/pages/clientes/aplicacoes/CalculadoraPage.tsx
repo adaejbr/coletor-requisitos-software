@@ -205,7 +205,7 @@ export default function CalculadoraPage() {
 
               {/* Cotação do Dólar */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1 flex items-center gap-2">
+                <label className="block text-sm font-medium text-gray-700 mb-1 items-center gap-2">
                   Cotação do Dólar (R$)
                   {cotacao?.origem === 'ptax' && (
                     <span className="text-xs px-2 py-0.5 bg-green-100 text-green-700 rounded-full">PTAX</span>
@@ -355,7 +355,7 @@ export default function CalculadoraPage() {
 
         {/* Resultado */}
         <div>
-          <BasicCard className="sticky top-6 grid gap-5 border-blue-200 bg-gradient-to-br from-white to-blue-50">
+          <BasicCard className="sticky top-6 grid gap-5 border-blue-200 bg-linear-to-br from-white to-blue-50">
             <div>
               <h2 className="text-xl font-semibold text-gray-900 flex items-center gap-2">
                 <svg className="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
