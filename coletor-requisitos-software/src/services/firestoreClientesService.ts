@@ -1,48 +1,73 @@
-import localforage from 'localforage'
-import { z } from 'zod'
-import type { Aplicacao, Cliente, Funcionalidade } from '../types'
+import {
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  setDoc,
+  updateDoc,
+  deleteDoc,
+  serverTimestamp,
+  type DocumentData,
+  type Firestore,
+} from 'firebase/firestore'
+import { firebaseDb } from '../config/firebase'
+import type { Cliente, Aplicacao, Funcionalidade } from '../types'
 import { validarCliente } from '../utils/validators'
+import { z } from 'zod'
 
-const STORAGE_KEY = 'coletor-requisitos-software-clientes'
+const COLLECTION_CLIENTES = 'clientes'
 
-localforage.config({
-  name: 'coletor-requisitos-software',
-  storeName: 'clientes',
-})
+function getDb(): Firestore {
+  return firebaseDb
+}
 
-export const storageService = {
+function clienteFromDoc(doc: DocumentData): Cliente {
+  const data = doc.data()
+  return {
+    id: doc.id,
+    nome: data.nome,
+    dataUltimaAlteracao: data.dataUltimaAlteracao?.toDate() ?? new Date(),
+    status: data.status,
+    aplicacoes: data.aplicacoes ?? [],
+  }
+}
+
+export const firestoreClientesService = {
   async listarClientes(): Promise<Cliente[]> {
     try {
-      const clientes = (await localforage.getItem<Cliente[]>(STORAGE_KEY)) ?? []
-      return clientes.map((cliente) => validarCliente(cliente))
+      const db = getDb()
+      const snapshot = await getDocs(collection(db, COLLECTION_CLIENTES))
+      return snapshot.docs.map((doc) => validarCliente(clienteFromDoc(doc)))
     } catch (error) {
       console.error('Erro ao listar clientes:', error)
-      return []
+      throw error
     }
   },
 
   async buscarCliente(clienteId: string): Promise<Cliente | null> {
     try {
-      const clientes = await this.listarClientes()
-      return clientes.find((cliente) => cliente.id === clienteId) ?? null
+      const db = getDb()
+      const docRef = doc(db, COLLECTION_CLIENTES, clienteId)
+      const docSnap = await getDoc(docRef)
+      if (!docSnap.exists()) return null
+      return validarCliente(clienteFromDoc(docSnap))
     } catch (error) {
       console.error('Erro ao buscar cliente:', error)
-      return null
+      throw error
     }
   },
 
   async adicionarCliente(cliente: Cliente): Promise<Cliente> {
     try {
       const clienteValidado = validarCliente(cliente)
-      const clientes = await this.listarClientes()
-      const clienteJaExiste = clientes.some((item) => item.id === clienteValidado.id)
-
-      if (clienteJaExiste) {
-        throw new Error('Cliente já cadastrado.')
-      }
-
-      const proximoEstado = [...clientes, clienteValidado]
-      await localforage.setItem(STORAGE_KEY, proximoEstado)
+      const db = getDb()
+      const docRef = doc(db, COLLECTION_CLIENTES, clienteValidado.id)
+      await setDoc(docRef, {
+        nome: clienteValidado.nome,
+        dataUltimaAlteracao: serverTimestamp(),
+        status: clienteValidado.status,
+        aplicacoes: clienteValidado.aplicacoes,
+      })
       return clienteValidado
     } catch (error) {
       console.error('Erro ao adicionar cliente:', error)
@@ -52,22 +77,27 @@ export const storageService = {
 
   async atualizarCliente(clienteId: string, clienteAtualizado: Partial<Cliente>): Promise<Cliente> {
     try {
-      const clientes = await this.listarClientes()
-      const indice = clientes.findIndex((cliente) => cliente.id === clienteId)
-
-      if (indice === -1) {
+      const db = getDb()
+      const docRef = doc(db, COLLECTION_CLIENTES, clienteId)
+      const docSnap = await getDoc(docRef)
+      if (!docSnap.exists()) {
         throw new Error('Cliente não encontrado.')
       }
 
-      const clienteAtual = clientes[indice]
+      const clienteAtual = clienteFromDoc(docSnap)
       const clienteValidado = validarCliente({
         ...clienteAtual,
         ...clienteAtualizado,
-        dataUltimaAlteracao: clienteAtualizado.dataUltimaAlteracao ?? clienteAtual.dataUltimaAlteracao,
+        dataUltimaAlteracao: clienteAtualizado.dataUltimaAlteracao ?? new Date(),
       })
 
-      clientes[indice] = clienteValidado
-      await localforage.setItem(STORAGE_KEY, clientes)
+      await updateDoc(docRef, {
+        nome: clienteValidado.nome,
+        dataUltimaAlteracao: serverTimestamp(),
+        status: clienteValidado.status,
+        aplicacoes: clienteValidado.aplicacoes,
+      })
+
       return clienteValidado
     } catch (error) {
       console.error('Erro ao atualizar cliente:', error)
@@ -77,9 +107,9 @@ export const storageService = {
 
   async removerCliente(clienteId: string): Promise<void> {
     try {
-      const clientes = await this.listarClientes()
-      const clientesRestantes = clientes.filter((cliente) => cliente.id !== clienteId)
-      await localforage.setItem(STORAGE_KEY, clientesRestantes)
+      const db = getDb()
+      const docRef = doc(db, COLLECTION_CLIENTES, clienteId)
+      await deleteDoc(docRef)
     } catch (error) {
       console.error('Erro ao remover cliente:', error)
       throw error
@@ -107,7 +137,6 @@ export const storageService = {
       const clienteAtualizado = {
         ...cliente,
         aplicacoes: [...cliente.aplicacoes, novaAplicacao],
-        dataUltimaAlteracao: new Date(),
       }
 
       await this.atualizarCliente(clienteId, clienteAtualizado)
@@ -118,7 +147,11 @@ export const storageService = {
     }
   },
 
-  async atualizarAplicacao(clienteId: string, aplicacaoId: string, aplicacaoAtualizada: Partial<Aplicacao>): Promise<Aplicacao> {
+  async atualizarAplicacao(
+    clienteId: string,
+    aplicacaoId: string,
+    aplicacaoAtualizada: Partial<Aplicacao>,
+  ): Promise<Aplicacao> {
     try {
       const cliente = await this.buscarCliente(clienteId)
       if (!cliente) {
@@ -141,7 +174,6 @@ export const storageService = {
         aplicacoes: cliente.aplicacoes.map((aplicacao) =>
           aplicacao.id === aplicacaoId ? aplicacaoValidada : aplicacao,
         ),
-        dataUltimaAlteracao: new Date(),
       }
 
       await this.atualizarCliente(clienteId, clienteAtualizado)
@@ -162,7 +194,6 @@ export const storageService = {
       const clienteAtualizado = {
         ...cliente,
         aplicacoes: cliente.aplicacoes.filter((aplicacao) => aplicacao.id !== aplicacaoId),
-        dataUltimaAlteracao: new Date(),
       }
 
       await this.atualizarCliente(clienteId, clienteAtualizado)
@@ -172,12 +203,20 @@ export const storageService = {
     }
   },
 
-  async buscarFuncionalidade(clienteId: string, aplicacaoId: string, funcionalidadeId: string): Promise<Funcionalidade | null> {
+  async buscarFuncionalidade(
+    clienteId: string,
+    aplicacaoId: string,
+    funcionalidadeId: string,
+  ): Promise<Funcionalidade | null> {
     const aplicacao = await this.buscarAplicacao(clienteId, aplicacaoId)
     return aplicacao?.funcionalidades.find((funcionalidade) => funcionalidade.id === funcionalidadeId) ?? null
   },
 
-  async adicionarFuncionalidade(clienteId: string, aplicacaoId: string, funcionalidade: Funcionalidade): Promise<Funcionalidade> {
+  async adicionarFuncionalidade(
+    clienteId: string,
+    aplicacaoId: string,
+    funcionalidade: Funcionalidade,
+  ): Promise<Funcionalidade> {
     try {
       const cliente = await this.buscarCliente(clienteId)
       if (!cliente) {
@@ -205,7 +244,6 @@ export const storageService = {
             ? { ...item, funcionalidades: [...item.funcionalidades, funcionalidadeValida] }
             : item,
         ),
-        dataUltimaAlteracao: new Date(),
       }
 
       await this.atualizarCliente(clienteId, clienteAtualizado)
@@ -256,7 +294,6 @@ export const storageService = {
               }
             : item,
         ),
-        dataUltimaAlteracao: new Date(),
       }
 
       await this.atualizarCliente(clienteId, clienteAtualizado)
@@ -267,7 +304,11 @@ export const storageService = {
     }
   },
 
-  async removerFuncionalidade(clienteId: string, aplicacaoId: string, funcionalidadeId: string): Promise<void> {
+  async removerFuncionalidade(
+    clienteId: string,
+    aplicacaoId: string,
+    funcionalidadeId: string,
+  ): Promise<void> {
     try {
       const cliente = await this.buscarCliente(clienteId)
       if (!cliente) {
@@ -286,7 +327,6 @@ export const storageService = {
               }
             : aplicacao,
         ),
-        dataUltimaAlteracao: new Date(),
       }
 
       await this.atualizarCliente(clienteId, clienteAtualizado)
@@ -295,10 +335,6 @@ export const storageService = {
       throw error
     }
   },
-
-  async limparTodos(): Promise<void> {
-    await localforage.removeItem(STORAGE_KEY)
-  },
 }
 
-export type StorageService = typeof storageService
+export type FirestoreClientesService = typeof firestoreClientesService

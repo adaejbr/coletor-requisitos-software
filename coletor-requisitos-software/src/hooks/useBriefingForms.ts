@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { FormularioBriefing } from '../types/briefing'
-import { briefingFormRepository } from '../services/briefingFormRepository'
+import { firestoreFormularioRepository } from '../services/firestoreFormularioRepository'
 
 export function useBriefingForms() {
   const [formularios, setFormularios] = useState<FormularioBriefing[]>([])
@@ -11,7 +11,7 @@ export function useBriefingForms() {
     try {
       setLoading(true)
       setError(null)
-      const dados = await briefingFormRepository.listar()
+      const dados = await firestoreFormularioRepository.listar()
       setFormularios(dados)
     } catch (err) {
       const mensagem = err instanceof Error ? err.message : 'Erro ao carregar formulários de briefing.'
@@ -23,7 +23,7 @@ export function useBriefingForms() {
   }, [])
 
   const salvarFormulario = useCallback(async (formulario: FormularioBriefing) => {
-    const saved = await briefingFormRepository.salvar(formulario)
+    const saved = await firestoreFormularioRepository.salvar(formulario)
     setFormularios((prev) => {
       const index = prev.findIndex((item) => item.id === saved.id)
 
@@ -38,20 +38,43 @@ export function useBriefingForms() {
   }, [])
 
   const inativarFormulario = useCallback(async (id: string) => {
-    const updated = await briefingFormRepository.inativar(id)
+    const updated = await firestoreFormularioRepository.inativar(id)
     setFormularios((prev) => prev.map((item) => (item.id === id ? updated : item)))
     return updated
   }, [])
 
   const reativarFormulario = useCallback(async (id: string) => {
-    const updated = await briefingFormRepository.reativar(id)
+    const updated = await firestoreFormularioRepository.reativar(id)
     setFormularios((prev) => prev.map((item) => (item.id === id ? updated : item)))
     return updated
   }, [])
 
+    // Initial load
   useEffect(() => {
-    void refresh()
-  }, [refresh])
+      let mounted = true
+      const loadData = async () => {
+        try {
+          setLoading(true)
+          setError(null)
+          const dados = await firestoreFormularioRepository.listar()
+          if (mounted) {
+            setFormularios(dados)
+          }
+        } catch (err) {
+          if (mounted) {
+            const mensagem = err instanceof Error ? err.message : 'Erro ao carregar formulários de briefing.'
+            setError(mensagem)
+            setFormularios([])
+          }
+        } finally {
+          if (mounted) {
+            setLoading(false)
+          }
+        }
+      }
+      loadData()
+      return () => { mounted = false }
+    }, [])
 
   return {
     formularios,
