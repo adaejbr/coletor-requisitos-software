@@ -49,8 +49,14 @@ export const firestoreClientesService = {
       const db = getDb()
       const clientesRef = collection(db, COLLECTION_CLIENTES)
       const [proprios, compartilhados] = await Promise.all([
-        getDocs(query(clientesRef, where('ownerId', '==', usuarioAtual.uid))),
-        getDocs(query(clientesRef, where('sharedWith', 'array-contains', usuarioAtual.uid))),
+        getDocs(query(clientesRef, where('ownerId', '==', usuarioAtual.uid))).catch((error) => {
+          console.error('Erro na consulta de clientes por ownerId:', error)
+          throw error
+        }),
+        getDocs(query(clientesRef, where('sharedWith', 'array-contains', usuarioAtual.uid))).catch((error) => {
+          console.error('Erro na consulta de clientes por sharedWith:', error)
+          throw error
+        }),
       ])
       const documentos = new Map([...proprios.docs, ...compartilhados.docs].map((documento) => [
         documento.id,

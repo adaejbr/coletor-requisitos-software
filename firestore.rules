@@ -6,17 +6,22 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    function isClientOwnerOrShared(cliente) {
+      return signedIn()
+        && (
+          cliente.ownerId == request.auth.uid
+          || (
+            cliente.sharedWith is list
+            && request.auth.uid in cliente.sharedWith
+          )
+        );
+    }
+
     function hasClientAccess(clienteId) {
       let clientePath = /databases/$(database)/documents/clientes/$(clienteId);
       return signedIn()
         && exists(clientePath)
-        && (
-          get(clientePath).data.ownerId == request.auth.uid
-          || (
-            get(clientePath).data.sharedWith is list
-            && request.auth.uid in get(clientePath).data.sharedWith
-          )
-        );
+        && isClientOwnerOrShared(get(clientePath).data);
     }
 
     function canUpdateClientSharing() {
@@ -29,7 +34,11 @@ service cloud.firestore {
     }
 
     match /clientes/{clienteId} {
-      allow read: if hasClientAccess(clienteId);
+      allow read: if signedIn()
+        && resource.data.ownerId == request.auth.uid;
+      allow read: if signedIn()
+        && resource.data.sharedWith is list
+        && request.auth.uid in resource.data.sharedWith;
       allow create: if signedIn()
         && request.resource.data.ownerId == request.auth.uid
         && request.resource.data.sharedWith is list
