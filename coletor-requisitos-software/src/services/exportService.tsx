@@ -2,6 +2,8 @@
 import { Document, Page, StyleSheet, Text, View, pdf } from '@react-pdf/renderer'
 import { firestoreClientesService } from './firestoreClientesService'
 import type { Cliente, Funcionalidade } from '../types'
+import type { PerguntaBriefing, RespostaBriefing } from '../types/briefing'
+import { firestoreRespostaRepository } from './firestoreRespostaRepository'
 
 export interface AplicacaoExportPayload {
   cliente: {
@@ -26,6 +28,7 @@ export interface AplicacaoExportPayload {
       }>
     }>
   }
+  respostasBriefing: RespostaBriefing[]
 }
 
 const formatarData = (valor: Date | string | undefined): string => {
@@ -40,6 +43,52 @@ const formatarData = (valor: Date | string | undefined): string => {
 }
 
 const normalizarTextos = (valor: string | undefined): string => valor?.trim() ?? ''
+
+const timestampResposta = (valor: string | undefined): number => {
+  if (!valor) return 0
+  const timestamp = new Date(valor).getTime()
+  return Number.isNaN(timestamp) ? 0 : timestamp
+}
+
+const listarRespostasConcluidasMaisRecentes = async (
+  clienteId: string,
+  aplicacaoId: string,
+): Promise<RespostaBriefing[]> => {
+  const respostas = await firestoreRespostaRepository.listarPorAplicacao(clienteId, aplicacaoId)
+  const concluidasMaisRecentes = respostas
+    .filter((resposta) => resposta.status === 'concluido')
+    .sort(
+      (a, b) =>
+        timestampResposta(b.concluidoEm ?? b.atualizadoEm) -
+          timestampResposta(a.concluidoEm ?? a.atualizadoEm) ||
+        timestampResposta(b.atualizadoEm) - timestampResposta(a.atualizadoEm),
+    )
+  const respostasPorFormulario = new Map<string, RespostaBriefing>()
+
+  concluidasMaisRecentes.forEach((resposta) => {
+    if (!respostasPorFormulario.has(resposta.idFormulario)) {
+      respostasPorFormulario.set(resposta.idFormulario, resposta)
+    }
+  })
+
+  return [...respostasPorFormulario.values()]
+}
+
+const formatarValorResposta = (valor: unknown, pergunta?: PerguntaBriefing): string => {
+  if (valor === null || typeof valor === 'undefined' || valor === '') {
+    return 'Sem resposta'
+  }
+
+  const formatarItem = (item: unknown): string => {
+    if (typeof item === 'boolean') return item ? 'Sim' : 'Não'
+    if (typeof item === 'string' || typeof item === 'number') {
+      return pergunta?.opcoes?.find((opcao) => opcao.valor === String(item))?.label ?? String(item)
+    }
+    return JSON.stringify(item)
+  }
+
+  return Array.isArray(valor) ? valor.map(formatarItem).join(', ') : formatarItem(valor)
+}
 
 const sanitizeFileName = (valor: string): string =>
   valor
@@ -79,6 +128,7 @@ export const montarPayloadAplicacao = async (
       relacionamentos: entidade.relacionamentos,
     })),
   }))
+  const respostasBriefing = await listarRespostasConcluidasMaisRecentes(clienteId, aplicacaoId)
 
   return {
     cliente: {
@@ -92,6 +142,7 @@ export const montarPayloadAplicacao = async (
       nome: aplicacao.nome,
       funcionalidades,
     },
+    respostasBriefing,
   }
 }
 
@@ -168,9 +219,33 @@ const styles = StyleSheet.create({
     fontSize: 10,
     color: '#334155',
   },
+  responseFormTitle: {
+    fontSize: 13,
+    fontWeight: 700,
+    marginBottom: 4,
+  },
+  responseSectionTitle: {
+    fontSize: 11,
+    fontWeight: 700,
+    marginTop: 6,
+    marginBottom: 3,
+  },
+  responseQuestion: {
+    fontSize: 10,
+    lineHeight: 1.5,
+    marginBottom: 3,
+  },
 })
 
-export const AplicacaoPDF = ({ cliente, aplicacao }: { cliente: Cliente; aplicacao: { id: string; nome: string; funcionalidades: Funcionalidade[] } }) => {
+export const AplicacaoPDF = ({
+  cliente,
+  aplicacao,
+  respostasBriefing = [],
+}: {
+  cliente: Cliente
+  aplicacao: { id: string; nome: string; funcionalidades: Funcionalidade[] }
+  respostasBriefing?: RespostaBriefing[]
+}) => {
   const totalFuncionalidades = aplicacao.funcionalidades.length
   const totalUsuarios = aplicacao.funcionalidades.reduce(
     (total, funcionalidade) => total + funcionalidade.usuarios.length,
@@ -248,6 +323,51 @@ export const AplicacaoPDF = ({ cliente, aplicacao }: { cliente: Cliente; aplicac
             </View>
           ))
         )}
+
+        {respostasBriefing.length > 0 && (
+          <View style={styles.section} break>
+            <Text style={styles.sectionTitle}>Respostas de briefing</Text>
+            {respostasBriefing.map((resposta) => {
+              const formulario = resposta.snapshotFormulario
+              const secoes = formulario
+                ? [...formulario.secoes]
+                    .filter((secao) => secao.ativo)
+                    .sort((a, b) => a.ordem - b.ordem)
+                : []
+
+              return (
+                <View key={resposta.id} style={{ marginTop: 8 }}>
+                  <Text style={styles.responseFormTitle}>{formulario?.nome ?? resposta.idFormulario}</Text>
+                  <Text style={styles.small}>
+                    Concluído em: {formatarData(resposta.concluidoEm ?? resposta.atualizadoEm)}
+                  </Text>
+
+                  {formulario ? (
+                    secoes.map((secao) => (
+                      <View key={secao.id} style={{ marginTop: 6 }}>
+                        <Text style={styles.responseSectionTitle}>{secao.titulo}</Text>
+                        {[...secao.perguntas]
+                          .filter((pergunta) => pergunta.ativo)
+                          .sort((a, b) => a.ordem - b.ordem)
+                          .map((pergunta) => (
+                            <Text key={pergunta.id} style={styles.responseQuestion}>
+                              {pergunta.enunciado}: {formatarValorResposta(resposta.respostas[pergunta.id], pergunta)}
+                            </Text>
+                          ))}
+                      </View>
+                    ))
+                  ) : (
+                    Object.entries(resposta.respostas).map(([idPergunta, valor]) => (
+                      <Text key={idPergunta} style={styles.responseQuestion}>
+                        {idPergunta}: {formatarValorResposta(valor)}
+                      </Text>
+                    ))
+                  )}
+                </View>
+              )
+            })}
+          </View>
+        )}
       </Page>
     </Document>
   )
@@ -264,7 +384,10 @@ export const exportarAplicacaoPdf = async (clienteId: string, aplicacaoId: strin
     throw new Error('Aplicação não encontrada.')
   }
 
-  const blob = await pdf(<AplicacaoPDF cliente={cliente} aplicacao={aplicacao} />).toBlob()
+  const respostasBriefing = await listarRespostasConcluidasMaisRecentes(clienteId, aplicacaoId)
+  const blob = await pdf(
+    <AplicacaoPDF cliente={cliente} aplicacao={aplicacao} respostasBriefing={respostasBriefing} />,
+  ).toBlob()
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.href = url

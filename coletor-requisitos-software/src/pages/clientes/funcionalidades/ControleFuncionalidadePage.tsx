@@ -477,10 +477,25 @@ export default function NovaFuncionalidadePage() {
                   >
                     <Button
                       type="button"
-                      className="relationship-node__handle"
+                      className="relationship-node__handle py-0!important"
                       aria-label="Mover entidade"
                       onPointerDown={(event) => handleNodePointerDown(event, field.id)}
-                    >↕↔
+                    >
+                      <svg
+                        aria-hidden="true"
+                        focusable="false"
+                        width="18"
+                        height="18"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <path d="M12 3v18M3 12h18" />
+                        <path d="m9 6 3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3" />
+                      </svg>
                     </Button>
                     <span className="relationship-node__label">{labelName}</span>
                   </div>

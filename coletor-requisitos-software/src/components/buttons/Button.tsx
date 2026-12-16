@@ -29,7 +29,7 @@ export function Button({
       type={type}
       disabled={disabled}
       className={`
-        inline-flex items-center justify-center px-4 py-2.5 rounded-lg font-semibold text-sm
+        inline-flex items-center justify-center px-4 rounded-lg font-semibold text-sm
         transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed
         ${variantStyles[variant]}
         ${className}

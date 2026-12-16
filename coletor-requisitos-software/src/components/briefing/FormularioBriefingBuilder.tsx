@@ -196,12 +196,6 @@ export function FormularioBriefingBuilder({
         </div>
       )}
 
-      <div className="button-row">
-        <Button type="button" variant="secondary" onClick={adicionarSecao}>
-          + Adicionar seção
-        </Button>
-      </div>
-
       <div className="form-builder-stack">
         {formulario.secoes.length === 0 && (
           <div className="empty-state">
@@ -221,6 +215,12 @@ export function FormularioBriefingBuilder({
             onMoveQuestion={(indicePergunta, direcao) => moverPergunta(secao.id, indicePergunta, direcao)}
           />
         ))}
+      </div>
+
+      <div className="button-row">
+        <Button type="button" variant="secondary" onClick={adicionarSecao}>
+          + Adicionar seção
+        </Button>
       </div>
 
       <div className="button-row">

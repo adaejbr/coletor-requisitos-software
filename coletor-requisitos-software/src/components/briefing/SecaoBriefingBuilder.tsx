@@ -55,12 +55,6 @@ export function SecaoBriefingBuilder({
         />
       </label>
 
-      <div className="button-row">
-        <Button type="button" variant="primary" onClick={onAddPergunta}>
-          + Adicionar pergunta
-        </Button>
-      </div>
-
       <div className="nested-group">
         {secao.perguntas.length === 0 && <p className="muted-text">Nenhuma pergunta cadastrada nesta seção.</p>}
 
@@ -84,6 +78,12 @@ export function SecaoBriefingBuilder({
             onMoveDown={() => onMoveQuestion(index, 1)}
           />
         ))}
+      </div>
+
+      <div className="button-row">
+        <Button type="button" variant="primary" onClick={onAddPergunta}>
+          + Adicionar pergunta
+        </Button>
       </div>
     </div>
   )
