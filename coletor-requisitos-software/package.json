@@ -15,7 +15,7 @@
   "dependencies": {
     "@hookform/resolvers": "^5.9.1",
     "@react-pdf/renderer": "^4.9.0",
-    "localforage": "^1.10.0",
+    "firebase": "^13.5.1",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "react-hook-form": "^7.87.0",
@@ -27,6 +27,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^24.13.3",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.4",
