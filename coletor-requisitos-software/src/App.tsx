@@ -7,6 +7,7 @@ import TutorialUsoFormulariosPage from './pages/tutoriais/formularios-briefing/T
 import ClientesPage from './pages/clientes/ClientesPage'
 import DetalhesAplicacaoPage from './pages/clientes/aplicacoes/VisualizarAplicacaoPage'
 import DetalhesAplicacaoBriefingPage from './pages/clientes/aplicacoes/VisualizarAplicacaoBriefingPage'
+import CalculadoraPage from './pages/clientes/aplicacoes/CalculadoraPage'
 import DetalhesClientePage from './pages/clientes/VisualizarClientePage'
 import NovaAplicacaoPage from './pages/clientes/aplicacoes/ControleAplicacaoPage'
 import NovaFuncionalidadePage from './pages/clientes/funcionalidades/ControleFuncionalidadePage'
@@ -14,11 +15,11 @@ import NovoClientePage from './pages/clientes/ControleClientePage'
 import VisualizarFuncionalidadePage from './pages/clientes/funcionalidades/VisualizarFuncionalidadePage'
 import FormularioBriefingPage from './pages/configuracoes/formularios/FormularioBriefingPage'
 import FormulariosPage from './pages/configuracoes/formularios/FormulariosPage'
+import { LoginPage } from './pages/auth/LoginPage'
 import { Header } from './components/header/Header'
-import './App.css'
-import './styles/shared.css'
 import { Breadcrumbs } from './components/breadcrumbs/Breadcrumbs'
 import ConfiguracaoPage from './pages/configuracoes/ConfiguracaoPage'
+import { ProtectedRoute } from './components/auth/ProtectedRoute'
 
 function App() {
   return (
@@ -26,23 +27,25 @@ function App() {
       <Header />
       <Breadcrumbs />
       <Routes>
-        <Route path="/" element={<HomePage />} />
+        <Route path="/login" element={<LoginPage />} />
 
-        <Route path="/tutoriais">
+        <Route element={<ProtectedRoute><HomePage /></ProtectedRoute>} />
+
+        <Route element={<ProtectedRoute><HomeTutoriaisPage /></ProtectedRoute>} path="/tutoriais">
           <Route path="" element={<HomeTutoriaisPage />} />
           <Route path="funcionalidade-clientes" element={<TutorialFuncionalidadeClientesPage />} />
           <Route path="formularios-briefing/configuracao" element={<TutorialConfiguracaoFormulariosPage />} />
           <Route path="formularios-briefing/uso" element={<TutorialUsoFormulariosPage />} />
         </Route>
 
-        <Route path="/configuracoes">
+        <Route element={<ProtectedRoute><ConfiguracaoPage /></ProtectedRoute>} path="/configuracoes">
           <Route path="" element={<ConfiguracaoPage />} />
           <Route path="formularios" element={<FormulariosPage />} />
           <Route path="formularios/novo" element={<FormularioBriefingPage />} />
           <Route path="formularios/:idFormulario/editar" element={<FormularioBriefingPage />} />
         </Route>
 
-        <Route path="/clientes">
+        <Route element={<ProtectedRoute><ClientesPage /></ProtectedRoute>} path="/clientes">
           <Route path="" element={<ClientesPage />} />
           <Route path="novo" element={<NovoClientePage />} />
           <Route path=":clienteId">
@@ -53,6 +56,7 @@ function App() {
               <Route path=":aplicacaoId">
                 <Route index element={<DetalhesAplicacaoPage />} />
                 <Route path="briefing" element={<DetalhesAplicacaoBriefingPage />} />
+                <Route path="calculadora" element={<CalculadoraPage />} />
                 <Route path="editar" element={<NovaAplicacaoPage />} />
                 <Route path="funcionalidades">
                   <Route path="nova" element={<NovaFuncionalidadePage />} />
@@ -66,7 +70,7 @@ function App() {
           </Route>
         </Route>
 
-        <Route path="*" element={<Navigate to="/" replace />} />
+        <Route path="*" element={<Navigate to="/clientes" replace />} />
       </Routes>
     </main>
   )
