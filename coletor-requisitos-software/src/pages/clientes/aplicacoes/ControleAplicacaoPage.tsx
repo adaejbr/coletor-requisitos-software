@@ -6,7 +6,7 @@ import { z } from 'zod'
 import { Button, ButtonLink } from '@/components/buttons'
 import { useToast } from '@/components/toast-provider/ToastProvider'
 import { FormCard } from '@/components/cards'
-import { storageService } from '@/services/storageService'
+import { useClientes } from '@/hooks/useClientes'
 
 const schema = z.object({
   nome: z.string().trim().min(1, 'O nome da aplicação é obrigatório.'),
@@ -18,6 +18,7 @@ export default function NovaAplicacaoPage() {
   const { clienteId, aplicacaoId } = useParams()
   const navigate = useNavigate()
   const { showToast } = useToast()
+  const { buscarAplicacao, adicionarAplicacao, atualizarAplicacao } = useClientes()
   const isEditMode = Boolean(aplicacaoId)
   const [isLoading, setIsLoading] = useState(isEditMode)
 
@@ -35,7 +36,7 @@ export default function NovaAplicacaoPage() {
         return
       }
 
-      const aplicacao = await storageService.buscarAplicacao(clienteId, aplicacaoId)
+      const aplicacao = await buscarAplicacao(clienteId, aplicacaoId)
       if (!aplicacao) {
         navigate(`/clientes/${clienteId}`, { replace: true })
         return
@@ -46,7 +47,7 @@ export default function NovaAplicacaoPage() {
     }
 
     carregarAplicacao()
-  }, [aplicacaoId, clienteId, form, navigate])
+  }, [aplicacaoId, clienteId, form, navigate, buscarAplicacao])
 
   const onSubmit = async (values: FormValues) => {
     if (!clienteId) {
@@ -56,12 +57,12 @@ export default function NovaAplicacaoPage() {
 
     try {
       if (isEditMode && aplicacaoId) {
-        await storageService.atualizarAplicacao(clienteId, aplicacaoId, {
+        await atualizarAplicacao(clienteId, aplicacaoId, {
           nome: values.nome.trim(),
         })
         showToast('Aplicação atualizada com sucesso.')
       } else {
-        await storageService.adicionarAplicacao(clienteId, {
+        await adicionarAplicacao(clienteId, {
           id: crypto.randomUUID(),
           nome: values.nome.trim(),
           funcionalidades: [],

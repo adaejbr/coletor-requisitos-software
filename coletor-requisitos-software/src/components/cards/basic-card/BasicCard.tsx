@@ -1,6 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { ElementType, ReactNode } from 'react'
-import './BasicCard.css'
 
 type BasicCardProps = {
   children: ReactNode
@@ -15,7 +14,10 @@ export function BasicCard({
   ...props
 }: BasicCardProps) {
   return (
-    <Component className={['basic-card', className].filter(Boolean).join(' ')} {...props}>
+    <Component 
+      className={`bg-white border border-gray-200 rounded-xl p-5 shadow-sm ${className}`}
+      {...props}
+    >
       {children}
     </Component>
   )

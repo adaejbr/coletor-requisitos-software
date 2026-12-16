@@ -1,10 +1,8 @@
-/* eslint-disable react-hooks/set-state-in-effect */
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useToast } from '@/components/toast-provider/ToastProvider'
 import { Button, ButtonLink } from '@/components/buttons'
 import { BasicCard } from '@/components/cards'
-import { storageService } from '@/services/storageService'
-import type { Cliente } from '@/types'
+import { useClientes } from '@/hooks/useClientes'
 
 const formatarData = (data: Date) =>
   new Intl.DateTimeFormat('pt-BR', {
@@ -15,17 +13,8 @@ const formatarData = (data: Date) =>
 
 export default function ClientesPage() {
   const { showToast } = useToast()
-  const [clientes, setClientes] = useState<Cliente[]>([])
+  const { clientes, loading, error, removerCliente } = useClientes()
   const [filtro, setFiltro] = useState('')
-
-  const carregarClientes = async () => {
-    const dados = await storageService.listarClientes()
-    setClientes(dados)
-  }
-
-  useEffect(() => {
-    carregarClientes()
-  }, [])
 
   const clientesFiltrados = clientes.filter((cliente) =>
     cliente.nome.toLowerCase().includes(filtro.toLowerCase()),
@@ -36,13 +25,44 @@ export default function ClientesPage() {
     if (!confirmar) return
 
     try {
-      await storageService.removerCliente(clienteId)
-      await carregarClientes()
+      await removerCliente(clienteId)
       showToast('Cliente removido com sucesso.')
     } catch (error) {
       console.error(error)
       showToast('Não foi possível excluir o cliente.')
     }
+  }
+
+  if (loading) {
+    return (
+      <section className="page">
+        <div className="page-header">
+          <div>
+            <p className="eyebrow">Clientes</p>
+            <h1>Listagem de Clientes</h1>
+          </div>
+        </div>
+        <div className="min-h-[300px] flex items-center justify-center">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600" />
+        </div>
+      </section>
+    )
+  }
+
+  if (error) {
+    return (
+      <section className="page">
+        <div className="page-header">
+          <div>
+            <p className="eyebrow">Clientes</p>
+            <h1>Listagem de Clientes</h1>
+          </div>
+        </div>
+        <div className="p-4 bg-red-50 border border-red-200 rounded-lg text-red-700">
+          {error}
+        </div>
+      </section>
+    )
   }
 
   return (

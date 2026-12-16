@@ -1,6 +1,4 @@
 import type { ComponentPropsWithoutRef, ReactNode } from 'react'
-import { BasicCard } from '../basic-card/BasicCard'
-import './FormCard.css'
 
 type FormCardProps = {
   children: ReactNode
@@ -9,8 +7,8 @@ type FormCardProps = {
 
 export function FormCard({ children, className = '', ...props }: FormCardProps) {
   return (
-    <BasicCard as="form" className={['form-card', className].filter(Boolean).join(' ')} {...props}>
+    <form className={`bg-white border border-gray-200 rounded-xl p-5 shadow-sm grid gap-4 max-w-2xl ${className}`} {...props}>
       {children}
-    </BasicCard>
+    </form>
   )
 }

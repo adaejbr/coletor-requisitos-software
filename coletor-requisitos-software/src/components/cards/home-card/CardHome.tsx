@@ -1,6 +1,5 @@
 import { BasicCard } from '..'
 import { ButtonLink } from '../../buttons'
-import './CardHome.css'
 
 type CardHomeProps = {
     icon: React.ReactNode
@@ -12,13 +11,13 @@ type CardHomeProps = {
 
 export function CardHome({ icon, title, description, linkTo, linkText }: CardHomeProps) {
     return (
-        <BasicCard className="home-card">
-          <div className="home-card-icon">{icon}</div>
+        <BasicCard className="grid gap-4.5">
+          <div className="grid place-items-center w-14 h-14 rounded-xl bg-blue-50 text-3xl">{icon}</div>
           <div>
-            <h2>{title}</h2>
-            <p>{description}</p>
+            <h2 className="text-xl font-bold text-gray-900">{title}</h2>
+            <p className="text-gray-500">{description}</p>
           </div>
-          <ButtonLink to={linkTo} variant="primary" className="home-link">
+          <ButtonLink to={linkTo} variant="primary" className="w-fit">
             {linkText}
           </ButtonLink>
         </BasicCard>

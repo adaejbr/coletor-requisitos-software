@@ -1,14 +1,18 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { BasicCard } from '@/components/cards'
-import { storageService } from '@/services/storageService'
+import { useClientes } from '@/hooks/useClientes'
 import type { Cliente } from '@/types'
 import { Button, ButtonLink } from '@/components/buttons'
+import { useToast } from '@/components/toast-provider/ToastProvider'
 
 export default function DetalhesClientePage() {
   const { clienteId } = useParams()
   const navigate = useNavigate()
+  const { buscarCliente, removerAplicacao } = useClientes()
+  const { showToast } = useToast()
   const [cliente, setCliente] = useState<Cliente | null>(null)
+  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     const carregarCliente = async () => {
@@ -17,29 +21,40 @@ export default function DetalhesClientePage() {
         return
       }
 
-      const dados = await storageService.buscarCliente(clienteId)
+      const dados = await buscarCliente(clienteId)
       if (!dados) {
         navigate('/', { replace: true })
         return
       }
 
       setCliente(dados)
+      setLoading(false)
     }
 
     carregarCliente()
-  }, [clienteId, navigate])
+  }, [clienteId, navigate, buscarCliente])
 
-  if (!cliente) {
+  if (loading) {
     return <section className="page"><p>Carregando cliente...</p></section>
   }
 
-  const removerAplicacao = async (aplicacaoId: string) => {
+  if (!cliente) {
+    return <section className="page"><p>Cliente não encontrado.</p></section>
+  }
+
+  const handleRemoverAplicacao = async (aplicacaoId: string) => {
     const confirmar = window.confirm('Deseja remover esta aplicação?')
     if (!confirmar) return
 
-    await storageService.removerAplicacao(cliente.id, aplicacaoId)
-    const dados = await storageService.buscarCliente(cliente.id)
-    setCliente(dados)
+    try {
+      await removerAplicacao(cliente.id, aplicacaoId)
+      const dados = await buscarCliente(cliente.id)
+      setCliente(dados)
+      showToast('Aplicação removida com sucesso.')
+    } catch (error) {
+      console.error(error)
+      showToast('Não foi possível remover a aplicação.')
+    }
   }
 
   return (
@@ -88,7 +103,7 @@ export default function DetalhesClientePage() {
               <ButtonLink to={`/clientes/${cliente.id}/aplicacoes/${aplicacao.id}/editar`} variant="ghost">
                 Editar
               </ButtonLink>
-              <Button onClick={() => removerAplicacao(aplicacao.id)} variant="danger">
+              <Button onClick={() => handleRemoverAplicacao(aplicacao.id)} variant="danger">
                 Excluir
               </Button>
             </div>

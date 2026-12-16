@@ -2,23 +2,26 @@ import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { CardEntity } from '@/components/cards/card-entity/CardEntity'
 import { DetailCard } from '@/components/cards'
-import { storageService } from '@/services/storageService'
+import { useClientes } from '@/hooks/useClientes'
 import type { Funcionalidade } from '@/types'
 import { ButtonLink } from '@/components/buttons'
 
 export default function VisualizarFuncionalidadePage() {
   const { clienteId, aplicacaoId, funcionalidadeId } = useParams()
+  const { buscarFuncionalidade } = useClientes()
   const [funcionalidade, setFuncionalidade] = useState<Funcionalidade | null>(null)
+  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     const carregarFuncionalidade = async () => {
       if (!clienteId || !aplicacaoId || !funcionalidadeId) return
-      const dados = await storageService.buscarFuncionalidade(clienteId, aplicacaoId, funcionalidadeId)
+      const dados = await buscarFuncionalidade(clienteId, aplicacaoId, funcionalidadeId)
       setFuncionalidade(dados)
+      setLoading(false)
     }
 
     carregarFuncionalidade()
-  }, [aplicacaoId, clienteId, funcionalidadeId])
+  }, [aplicacaoId, clienteId, funcionalidadeId, buscarFuncionalidade])
 
   const getNomeEntidadeRelacionada = (entidadeId?: string, nome?: string) => {
     if (!funcionalidade) {
@@ -33,8 +36,12 @@ export default function VisualizarFuncionalidadePage() {
     return nome ?? 'Entidade relacionada'
   }
 
-  if (!funcionalidade) {
+  if (loading) {
     return <section className="page"><p>Carregando funcionalidade...</p></section>
+  }
+
+  if (!funcionalidade) {
+    return <section className="page"><p>Funcionalidade não encontrada.</p></section>
   }
 
   return (

@@ -5,7 +5,7 @@ import { useFieldArray, useForm } from 'react-hook-form'
 import { useNavigate, useParams } from 'react-router-dom'
 import { z } from 'zod'
 import { FormCard } from '@/components/cards'
-import { storageService } from '@/services/storageService'
+import { useClientes } from '@/hooks/useClientes'
 import type { Funcionalidade } from '@/types'
 import './ControleFuncionalidadePage.css'
 import { Button, ButtonLink } from '@/components/buttons'
@@ -43,6 +43,7 @@ const getDefaultEntityPosition = (index: number): EntityPosition => ({
 export default function NovaFuncionalidadePage() {
   const { clienteId, aplicacaoId, funcionalidadeId } = useParams()
   const navigate = useNavigate()
+  const { buscarFuncionalidade, adicionarFuncionalidade, atualizarFuncionalidade } = useClientes()
   const isEditMode = Boolean(funcionalidadeId)
   const [isLoading, setIsLoading] = useState(isEditMode)
   const [loadedFuncionalidade, setLoadedFuncionalidade] = useState<Funcionalidade | null>(null)
@@ -75,7 +76,7 @@ export default function NovaFuncionalidadePage() {
         return
       }
 
-      const funcionalidade = await storageService.buscarFuncionalidade(clienteId, aplicacaoId, funcionalidadeId)
+      const funcionalidade = await buscarFuncionalidade(clienteId, aplicacaoId, funcionalidadeId)
       if (!funcionalidade) {
         navigate(`/clientes/${clienteId}/aplicacoes/${aplicacaoId}`, { replace: true })
         return
@@ -96,7 +97,7 @@ export default function NovaFuncionalidadePage() {
     }
 
     carregarFuncionalidade()
-  }, [aplicacaoId, clienteId, funcionalidadeId, form, navigate])
+  }, [aplicacaoId, clienteId, funcionalidadeId, form, navigate, buscarFuncionalidade])
 
   useEffect(() => {
     const fieldIds = entidadesField.fields.map((field) => field.id)
@@ -336,9 +337,9 @@ export default function NovaFuncionalidadePage() {
     }
 
     if (isEditMode && funcionalidadeId) {
-      await storageService.atualizarFuncionalidade(clienteId, aplicacaoId, funcionalidadeId, payload)
+      await atualizarFuncionalidade(clienteId, aplicacaoId, funcionalidadeId, payload)
     } else {
-      await storageService.adicionarFuncionalidade(clienteId, aplicacaoId, payload)
+      await adicionarFuncionalidade(clienteId, aplicacaoId, payload)
     }
 
     navigate(`/clientes/${clienteId}/aplicacoes/${aplicacaoId}`)

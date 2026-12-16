@@ -4,33 +4,32 @@ import { useToast } from '@/components/toast-provider/ToastProvider'
 import { Button, ButtonLink } from '@/components/buttons'
 import { BasicCard } from '@/components/cards'
 import { exportarAplicacaoJson, exportarAplicacaoPdf } from '@/services/exportService'
-import { storageService } from '@/services/storageService'
 import type { Aplicacao, FormularioBriefing, FormularioConcluido, RespostaBriefing } from '@/types'
 import { Table, type TableColumn } from '@/components/table/Table'
 import { formatarData } from '@/utils/dateFormatter'
 import { useBriefingForms } from '@/hooks/useBriefingForms'
 import { useBriefingResponses } from '@/hooks/useBriefingResponses'
+import { useClientes } from '@/hooks/useClientes'
 
 export default function DetalhesAplicacaoPage() {
   const { clienteId, aplicacaoId } = useParams()
   const navigate = useNavigate()
   const { showToast } = useToast()
+  const { buscarAplicacao, removerFuncionalidade } = useClientes()
   const [aplicacao, setAplicacao] = useState<Aplicacao | null>(null)
+  const [loading, setLoading] = useState(true)
 
   const { formularios, loading: loadingForms } = useBriefingForms()
   const { respostas, loading: loadingResponses } = useBriefingResponses(clienteId, aplicacaoId)
 
   const respostasPorFormulario = useMemo(() => {
     const mapa = new Map<string, RespostaBriefing[]>()
-
     respostas.forEach((resposta) => {
       if (!mapa.has(resposta.idFormulario)) {
         mapa.set(resposta.idFormulario, [])
       }
-
       mapa.get(resposta.idFormulario)?.push(resposta)
     })
-
     return mapa
   }, [respostas])
 
@@ -40,7 +39,6 @@ export default function DetalhesAplicacaoPage() {
         if (!formulario.ativo) {
           return false
         }
-
         const respostasDoFormulario = respostasPorFormulario.get(formulario.id) ?? []
         return !respostasDoFormulario.some((resposta) => resposta.status === 'concluido')
       }),
@@ -54,7 +52,6 @@ export default function DetalhesAplicacaoPage() {
           if (!formulario.ativo) {
             return false
           }
-
           const respostasDoFormulario = respostasPorFormulario.get(formulario.id) ?? []
           return respostasDoFormulario.some((resposta) => resposta.status === 'concluido')
         })
@@ -67,7 +64,6 @@ export default function DetalhesAplicacaoPage() {
                 new Date(b.concluidoEm ?? b.atualizadoEm).getTime() -
                 new Date(a.concluidoEm ?? a.atualizadoEm).getTime(),
             )[0]
-
           return {
             id: formulario.id,
             nome: formulario.nome,
@@ -154,21 +150,23 @@ export default function DetalhesAplicacaoPage() {
         navigate('/', { replace: true })
         return
       }
-
-      const dados = await storageService.buscarAplicacao(clienteId, aplicacaoId)
+      const dados = await buscarAplicacao(clienteId, aplicacaoId)
       if (!dados) {
         navigate(`/clientes/${clienteId}`, { replace: true })
         return
       }
-
       setAplicacao(dados)
+      setLoading(false)
     }
-
     void carregarAplicacao()
-  }, [aplicacaoId, clienteId, navigate])
+  }, [aplicacaoId, clienteId, navigate, buscarAplicacao])
+
+  if (loading) {
+    return <section className="page"><p>Carregando aplicação...</p></section>
+  }
 
   if (!aplicacao) {
-    return <section className="page"><p>Carregando aplicação...</p></section>
+    return <section className="page"><p>Aplicação não encontrada.</p></section>
   }
 
   if (loadingForms || loadingResponses) {
@@ -183,7 +181,6 @@ export default function DetalhesAplicacaoPage() {
 
   const handleExportJson = async () => {
     if (!clienteId || !aplicacaoId) return
-
     try {
       showToast('Gerando arquivo JSON...')
       await exportarAplicacaoJson(clienteId, aplicacaoId)
@@ -196,7 +193,6 @@ export default function DetalhesAplicacaoPage() {
 
   const handleExportPdf = async () => {
     if (!clienteId || !aplicacaoId) return
-
     try {
       showToast('Gerando PDF...')
       await exportarAplicacaoPdf(clienteId, aplicacaoId)
@@ -207,13 +203,12 @@ export default function DetalhesAplicacaoPage() {
     }
   }
 
-  const removerFuncionalidade = async (funcionalidadeId: string) => {
+  const handleRemoverFuncionalidade = async (funcionalidadeId: string) => {
     const confirmar = window.confirm('Deseja remover esta funcionalidade?')
     if (!confirmar) return
-
     try {
-      await storageService.removerFuncionalidade(clienteId!, aplicacaoId!, funcionalidadeId)
-      const dados = await storageService.buscarAplicacao(clienteId!, aplicacaoId!)
+      await removerFuncionalidade(clienteId!, aplicacaoId!, funcionalidadeId)
+      const dados = await buscarAplicacao(clienteId!, aplicacaoId!)
       setAplicacao(dados)
       showToast('Funcionalidade removida com sucesso.')
     } catch (error) {
@@ -238,12 +233,14 @@ export default function DetalhesAplicacaoPage() {
           <ButtonLink to={`/clientes/${clienteId}/aplicacoes/${aplicacaoId}/funcionalidades/nova`} variant="primary">
             Nova Funcionalidade
           </ButtonLink>
+                  <ButtonLink to={`/clientes/${clienteId}/aplicacoes/${aplicacaoId}/calculadora`} variant="secondary">
+                    Calculadora
+                  </ButtonLink>
           <ButtonLink to={`/clientes/${clienteId}`} variant="ghost">
             Voltar
           </ButtonLink>
         </div>
       </div>
-
       <BasicCard>
         <div className="card-header">
           <h2>{aplicacao.nome}</h2>
@@ -252,7 +249,6 @@ export default function DetalhesAplicacaoPage() {
           <p><strong>Quantidade de Funcionalidades:</strong> {aplicacao.funcionalidades.length}</p>
         </div>
       </BasicCard>
-
       <BasicCard>
         <div className="card-header">
           <h2>Formulários</h2>
@@ -267,7 +263,6 @@ export default function DetalhesAplicacaoPage() {
             emptyState={<p>Nenhum formulário pendente para esta aplicação.</p>}
           />
         </div>
-
         {formulariosConcluidos.length > 0 && (
           <div className="card-content" style={{ marginBottom: '1rem', marginTop: '2rem'}}>
             <h3 style={{ marginBottom: '1rem' }}>Formulários concluídos:</h3>
@@ -286,7 +281,6 @@ export default function DetalhesAplicacaoPage() {
       <h2>Funcionalidades</h2>
       <p>As funcionalidades cadastradas para esta aplicação são apresentadas abaixo.</p>
       <br />
-
       <div className="card-grid">
         {aplicacao.funcionalidades.map((funcionalidade) => (
           <BasicCard key={funcionalidade.id}>
@@ -299,13 +293,12 @@ export default function DetalhesAplicacaoPage() {
               <ButtonLink to={`/clientes/${clienteId}/aplicacoes/${aplicacaoId}/funcionalidades/${funcionalidade.id}/editar`} variant="ghost">
                 Editar
               </ButtonLink>
-              <Button type="button" variant="danger" onClick={() => removerFuncionalidade(funcionalidade.id)}>
+              <Button type="button" variant="danger" onClick={() => handleRemoverFuncionalidade(funcionalidade.id)}>
                 Excluir
               </Button>
             </div>
           </BasicCard>
         ))}
-
         {aplicacao.funcionalidades.length === 0 && (
           <div className="empty-state">
             <p>Esta aplicação ainda não possui funcionalidades cadastradas.</p>

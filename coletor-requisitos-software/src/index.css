@@ -1,28 +1,31 @@
-:root {
-  font-family: Inter, 'Segoe UI', Roboto, sans-serif;
-  line-height: 1.5;
-  font-weight: 400;
-  color: #1f2937;
-  background: #f3f6fb;
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+@import "tailwindcss";
 
-  --bg-page: #f3f6fb;
-  --bg-surface: #ffffff;
-  --bg-surface-alt: #eef2ff;
-  --bg-strong: #1e1b4b;
-  --primary: #4f46e5;
-  --primary-strong: #312e81;
-  --primary-soft: #e0e7ff;
-  --border: #dfe7f3;
-  --text: #1f2937;
-  --text-soft: #5b6476;
-  --text-muted: #7c879b;
-  --shadow: rgba(15, 23, 42, 0.08);
-  --success: #0f766e;
-  --danger: #b91c1c;
+@theme {
+  --font-sans: Inter, 'Segoe UI', Roboto, sans-serif;
+  
+  /* Colors from HTML reference */
+  --color-background: #f8fafc;
+  --color-foreground: #0f172a;
+  --color-card: #ffffff;
+  --color-card-foreground: #0f172a;
+  --color-primary: #2563eb;
+  --color-primary-foreground: #ffffff;
+  --color-primary-ring: #2563eb;
+  --color-muted: #f1f5f9;
+  --color-muted-foreground: #64748b;
+  --color-accent: #f59e0b;
+  --color-accent-foreground: #0f172a;
+  --color-border: #e2e8f0;
+  --color-input: #e2e8f0;
+  --color-ring: #2563eb;
+  --color-hero-bg: #1e293b;
+  --color-hero-foreground: #f8fafc;
+  --color-success: #0f766e;
+  --color-danger: #b91c1c;
+  
+  --radius: 0.5rem;
+  --shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.08);
 }
 
 * {
@@ -30,15 +33,17 @@
 }
 
 html {
-  background: var(--bg-page);
+  background: var(--color-background);
 }
 
 body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
-  background: linear-gradient(180deg, #eef3ff 0%, #f3f6fb 28%, #f5f7fb 100%);
-  color: var(--text);
+  font-family: var(--font-sans);
+  line-height: 1.6;
+  color: var(--color-foreground);
+  background: var(--color-background);
 }
 
 #root {
@@ -62,17 +67,148 @@ p {
 h1 {
   font-size: clamp(2.1rem, 3vw, 3rem);
   line-height: 1.1;
-  letter-spacing: -0.06em;
-  color: var(--text);
+  letter-spacing: -0.025em;
+  color: var(--color-foreground);
+  font-weight: 700;
 }
 
 h2 {
   font-size: clamp(1.3rem, 1.8vw, 1.8rem);
   line-height: 1.2;
-  color: var(--text);
+  color: var(--color-foreground);
+  font-weight: 600;
 }
 
 p {
-  color: var(--text-soft);
+  color: var(--color-muted-foreground);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Legacy CSS class replacements - for backward compatibility during migration */
+.app-shell {
+  @apply min-h-screen max-w-7xl mx-auto px-4 py-6;
+}
+
+.page {
+  @apply max-w-7xl mx-auto;
+}
+
+.page-header {
+  @apply flex items-center justify-between gap-4 mb-6;
+}
+
+.toolbar {
+  @apply mb-5;
+}
+
+.eyebrow {
+  @apply mb-2 uppercase tracking-wider text-xs font-bold text-blue-600;
+}
+
+.card-grid {
+  @apply grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5;
+}
+
+.detail-block {
+  @apply mt-5;
+}
+
+.entity-visualization {
+  @apply grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4.5 mt-3.5;
+}
+
+label {
+  @apply grid gap-2 font-semibold;
+}
+
+input,
+select,
+textarea {
+  @apply w-full box-border border border-gray-300 rounded-lg px-3 py-2.5 bg-white;
+}
+
+textarea {
+  @apply resize-y;
+}
+
+.detail-block {
+  @apply border-t border-gray-200 pt-3.5;
+}
+
+.detail-block ul {
+  @apply mt-2 ml-4.5;
+}
+
+.empty-state {
+  @apply bg-white border-2 border-dashed border-gray-300 rounded-xl p-5 text-gray-500 text-center;
+}
+
+.field-error {
+  @apply text-red-700 text-sm;
+}
+
+.info-panel {
+  @apply grid gap-1.5 p-3.5 rounded-lg border border-blue-200 bg-blue-50 text-blue-800;
+}
+
+.success-panel {
+  @apply grid gap-1.5 p-3.5 rounded-lg border border-green-300 bg-green-50 text-green-900;
+}
+
+.validation-panel {
+  @apply grid gap-1.5 p-3.5 rounded-lg border border-red-200 bg-red-50 text-red-900;
+}
+
+.validation-panel ul {
+  @apply m-0 ml-4.5;
+}
+
+.muted-text {
+  @apply m-0 text-gray-500;
+}
+
+.button-row {
+  @apply flex flex-wrap gap-3;
+}
+
+.export-actions {
+  @apply justify-end;
+}
+
+.detail-summary {
+  @apply mb-5;
+}
+
+.home-page {
+  @apply grid gap-6;
+}
+
+.home-header {
+  @apply grid gap-2;
+}
+
+.hub-grid {
+  @apply grid grid-cols-1 md:grid-cols-2 gap-5;
+}
+
+@media (max-width: 640px) {
+  .app-shell {
+    @apply px-4 py-5;
+  }
+
+  .page-header {
+    @apply flex-col items-start;
+  }
 }
 

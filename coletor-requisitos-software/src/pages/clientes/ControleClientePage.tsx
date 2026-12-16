@@ -6,7 +6,7 @@ import { z } from 'zod'
 import { Button, ButtonLink } from '@/components/buttons'
 import { useToast } from '@/components/toast-provider/ToastProvider'
 import { FormCard } from '@/components/cards'
-import { storageService } from '@/services/storageService'
+import { useClientes } from '@/hooks/useClientes'
 import { CLIENTE_STATUS } from '@/types'
 
 const schema = z.object({
@@ -20,6 +20,7 @@ export default function NovoClientePage() {
   const navigate = useNavigate()
   const { clienteId } = useParams()
   const { showToast } = useToast()
+  const { buscarCliente, adicionarCliente, atualizarCliente } = useClientes()
   const isEditMode = Boolean(clienteId)
   const [isLoading, setIsLoading] = useState(isEditMode)
 
@@ -38,7 +39,7 @@ export default function NovoClientePage() {
         return
       }
 
-      const cliente = await storageService.buscarCliente(clienteId)
+      const cliente = await buscarCliente(clienteId)
 
       if (!cliente) {
         navigate('/', { replace: true })
@@ -53,18 +54,12 @@ export default function NovoClientePage() {
     }
 
     carregarCliente()
-  }, [clienteId, form, navigate])
+  }, [clienteId, form, navigate, buscarCliente])
 
   const onSubmit = async (values: FormValues) => {
     try {
       if (isEditMode && clienteId) {
-        const cliente = await storageService.buscarCliente(clienteId)
-        if (!cliente) {
-          navigate('/', { replace: true })
-          return
-        }
-
-        await storageService.atualizarCliente(clienteId, {
+        await atualizarCliente(clienteId, {
           nome: values.nome.trim(),
           status: values.status,
           dataUltimaAlteracao: new Date(),
@@ -79,7 +74,7 @@ export default function NovoClientePage() {
           aplicacoes: [],
         }
 
-        await storageService.adicionarCliente(novoCliente)
+        await adicionarCliente(novoCliente)
         showToast('Cliente salvo com sucesso.')
       }
 

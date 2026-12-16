@@ -1,6 +1,5 @@
 import { Link, useLocation } from 'react-router-dom'
 import { buildBreadcrumbs } from '../../config/breadcrumbs'
-import './Breadcrumbs.css'
 
 export function Breadcrumbs() {
   const location = useLocation()
@@ -11,24 +10,22 @@ export function Breadcrumbs() {
   }
 
   return (
-    <nav aria-label="Breadcrumb" className="breadcrumb-bar">
-      <ol className="breadcrumb-list">
+    <nav aria-label="Breadcrumb" className="max-w-7xl mx-auto mb-5">
+      <ol className="flex flex-wrap items-center gap-2 list-none p-0 m-0 text-sm text-gray-500">
         {items.map((item, index) => {
           const isCurrent = index === items.length - 1
 
           return (
-            <li key={`${item.to}-${index}`} className="breadcrumb-item">
+            <li key={`${item.to}-${index}`} className="flex items-center">
               {!isCurrent ? (
                 <>
-                  <Link to={item.to} className="breadcrumb-link">
+                  <Link to={item.to} className="text-blue-600 hover:text-blue-700 no-underline">
                     {item.label}
                   </Link>
-                  <span aria-hidden="true" className="breadcrumb-separator">
-                    /
-                  </span>
+                  <span aria-hidden="true" className="mx-2 text-gray-400">/</span>
                 </>
               ) : (
-                <span aria-current="page" className="breadcrumb-current">
+                <span aria-current="page" className="font-medium text-gray-900">
                   {item.label}
                 </span>
               )}
