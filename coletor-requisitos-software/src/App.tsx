@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import HomePage from './pages/HomePage'
 import HomeTutoriaisPage from './pages/tutoriais/HomeTutoriaisPage'
+import TutorialContaCompartilhamentoPage from './pages/tutoriais/conta-compartilhamento/TutorialContaCompartilhamentoPage'
 import TutorialFuncionalidadeClientesPage from './pages/tutoriais/funcionalidade-clientes/TutorialFuncionalidadeClientesPage'
 import TutorialConfiguracaoFormulariosPage from './pages/tutoriais/formularios-briefing/TutorialConfiguracaoFormulariosPage'
 import TutorialUsoFormulariosPage from './pages/tutoriais/formularios-briefing/TutorialUsoFormulariosPage'
@@ -20,6 +21,7 @@ import { Header } from './components/header/Header'
 import { Breadcrumbs } from './components/breadcrumbs/Breadcrumbs'
 import ConfiguracaoPage from './pages/configuracoes/ConfiguracaoPage'
 import { ProtectedRoute } from './components/auth/ProtectedRoute'
+import TutorialCalculoPage from './pages/tutoriais/funcionalidade-calculo/TutorialCalculoPage'
 
 function App() {
   return (
@@ -34,6 +36,8 @@ function App() {
         /** Tutoriais serão rotas públicas, acessíveis a todos os usuários */
         <Route path="/tutoriais">
           <Route index element={<HomeTutoriaisPage />} />
+          <Route path="funcionalidade-calculo" element={<TutorialCalculoPage />} />
+          <Route path="conta-compartilhamento" element={<TutorialContaCompartilhamentoPage />} />
           <Route path="funcionalidade-clientes" element={<TutorialFuncionalidadeClientesPage />} />
           <Route path="formularios-briefing/configuracao" element={<TutorialConfiguracaoFormulariosPage />} />
           <Route path="formularios-briefing/uso" element={<TutorialUsoFormulariosPage />} />

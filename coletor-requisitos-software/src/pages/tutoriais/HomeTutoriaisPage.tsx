@@ -11,6 +11,17 @@ export default function HomeTutoriaisPage() {
 
       <div className="hub-grid">
         <BasicCard className="home-card">
+          <div className="home-card-icon">👤</div>
+          <div>
+            <h2>Conta e compartilhamento</h2>
+            <p>Aprenda a criar uma conta e compartilhar dados com outros usuários.</p>
+          </div>
+          <ButtonLink to="/tutoriais/conta-compartilhamento" variant="primary" className="home-link">
+            Abrir tutorial
+          </ButtonLink>
+        </BasicCard>
+
+        <BasicCard className="home-card">
           <div className="home-card-icon">📚</div>
           <div>
             <h2>Funcionalidade de Clientes</h2>
@@ -39,6 +50,17 @@ export default function HomeTutoriaisPage() {
             <p>Veja como responder os formulários dentro de cada cliente e aplicação, salvando rascunhos e concluindo respostas.</p>
           </div>
           <ButtonLink to="/tutoriais/formularios-briefing/uso" variant="primary" className="home-link">
+            Abrir tutorial
+          </ButtonLink>
+        </BasicCard>
+
+        <BasicCard className="home-card">
+          <div className="home-card-icon">🧮</div>
+          <div>
+            <h2>Cálculo de preços</h2>
+            <p>Aprenda a estimar o preço de uma aplicação usando os dados do cliente.</p>
+          </div>
+          <ButtonLink to="/tutoriais/funcionalidade-calculo" variant="primary" className="home-link">
             Abrir tutorial
           </ButtonLink>
         </BasicCard>

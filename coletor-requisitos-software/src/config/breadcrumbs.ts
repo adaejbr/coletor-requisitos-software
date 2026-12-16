@@ -14,6 +14,11 @@ export const BREADCRUMB_ROUTES: BreadcrumbRoute[] = [
 
   { pattern: '/tutoriais', label: 'Tutoriais', parent: '/' },
   {
+    pattern: '/tutoriais/conta-calculo-compartilhamento',
+    label: 'Conta, preços e compartilhamento',
+    parent: '/tutoriais',
+  },
+  {
     pattern: '/tutoriais/funcionalidade-clientes',
     label: 'Funcionalidade de Clientes',
     parent: '/tutoriais',
