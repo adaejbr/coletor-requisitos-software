@@ -1,9 +1,12 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { useParams } from 'react-router-dom'
 import { useAuth } from '@/context/AuthContext'
+import { useToast } from '@/components/toast-provider/ToastProvider'
 import { useCalculadora } from '@/hooks/useCalculadora'
 import { formatCurrency } from '@/services/calculadora'
+import { firestoreClientesService } from '@/services/firestoreClientesService'
 import { TECNOLOGIAS, COMPLEXIDADES, PERCENTUAIS_MANUTENCAO } from '@/types/calculadora'
+import type { ComplexidadeId } from '@/types/calculadora'
 import { BasicCard } from '@/components/cards'
 import { Button, ButtonLink } from '@/components/buttons'
 import type { CalculadoraInputs, CalculadoraResultado } from '@/types/calculadora'
@@ -11,12 +14,14 @@ import type { CalculadoraInputs, CalculadoraResultado } from '@/types/calculador
 export default function CalculadoraPage() {
   const { clienteId, aplicacaoId } = useParams()
   const { user, loading: authLoading } = useAuth()
+  const { showToast } = useToast()
   const {
     historico,
     loading,
     calculando,
     cotacao,
     cotacaoLoading,
+    setCotacao,
     carregarHistorico,
     buscarCotacao,
     calcular,
@@ -36,16 +41,68 @@ export default function CalculadoraPage() {
         complexidade: 'media',
         dataInicio: today.toISOString().split('T')[0],
         dataFim: endDate.toISOString().split('T')[0],
+        quantidadeFuncionalidades: 0,
+        quantidadeEntidadesUnicas: 0,
       }
   })
+  const [cotacaoDolarTexto, setCotacaoDolarTexto] = useState('5,30')
 
   const [resultado, setResultado] = useState<CalculadoraResultado | null>(null)
   const [errors, setErrors] = useState<Partial<Record<keyof CalculadoraInputs, string>>>({})
+  const [loadingAplicacao, setLoadingAplicacao] = useState(true)
+  const [aplicacaoCarregada, setAplicacaoCarregada] = useState(false)
+
+  const handleBuscarCotacao = useCallback(async () => {
+    const cotacaoAtualizada = await buscarCotacao()
+    if (!cotacaoAtualizada) return
+
+    setInputs(prev => ({ ...prev, cotacaoDolar: cotacaoAtualizada.valor }))
+    setCotacaoDolarTexto(cotacaoAtualizada.valor.toFixed(2).replace('.', ','))
+  }, [buscarCotacao])
 
   useEffect(() => {
     if (authLoading || !user || !clienteId || !aplicacaoId) return
     void carregarHistorico()
   }, [authLoading, user, clienteId, aplicacaoId, carregarHistorico])
+
+  useEffect(() => {
+    if (authLoading) return
+    if (!user || !clienteId || !aplicacaoId) return
+
+    let active = true
+    const carregarAplicacao = async () => {
+      try {
+        const aplicacao = await firestoreClientesService.buscarAplicacao(clienteId, aplicacaoId)
+        if (!aplicacao) {
+          throw new Error('Aplicação não encontrada.')
+        }
+
+        const quantidadeEntidadesUnicas = new Set(
+          aplicacao.funcionalidades.flatMap(funcionalidade =>
+            funcionalidade.entidades.map(entidade => entidade.nome.trim().toLowerCase())
+          )
+        ).size
+        if (active) {
+          setInputs(prev => ({
+            ...prev,
+            quantidadeFuncionalidades: aplicacao.funcionalidades.length,
+            quantidadeEntidadesUnicas,
+          }))
+          setAplicacaoCarregada(true)
+        }
+      } catch (error) {
+        console.error(error)
+        if (active) showToast('Não foi possível carregar os dados da aplicação para o cálculo.')
+      } finally {
+        if (active) setLoadingAplicacao(false)
+      }
+    }
+
+    void carregarAplicacao()
+    return () => {
+      active = false
+    }
+  }, [authLoading, user, clienteId, aplicacaoId, showToast])
 
   useEffect(() => {
     if (authLoading || !user || !clienteId || !aplicacaoId) return
@@ -91,7 +148,11 @@ export default function CalculadoraPage() {
     e.preventDefault()
     if (!validate()) return
 
-    const result = await calcular(inputs)
+    const inputsParaCalculo = {
+      ...inputs,
+      cotacaoDolar: cotacao?.valor ?? inputs.cotacaoDolar,
+    }
+    const result = await calcular(inputsParaCalculo)
     if (result) {
       setResultado(result)
     }
@@ -100,14 +161,35 @@ export default function CalculadoraPage() {
   const handleSalvar = async () => {
     if (!resultado) return
     const cotacaoUsada = cotacao ?? { valor: inputs.cotacaoDolar, data: new Date().toISOString().split('T')[0], origem: 'manual' as const }
-    await salvarCalculo(inputs, resultado, cotacaoUsada)
+    await salvarCalculo({
+      ...inputs,
+      cotacaoDolar: cotacao?.valor ?? inputs.cotacaoDolar,
+    }, resultado, cotacaoUsada)
   }
 
   const handleCotacaoChange = (value: string) => {
-    const num = parseFloat(value.replace(',', '.'))
-    if (!isNaN(num)) {
+    setCotacaoDolarTexto(value)
+    const normalized = value.trim().replace(',', '.')
+    const num = Number(normalized)
+    if (normalized && Number.isFinite(num) && num > 0) {
       setInputs(prev => ({ ...prev, cotacaoDolar: num }))
+      setCotacao({
+        valor: num,
+        data: new Date().toISOString().split('T')[0],
+        origem: 'manual',
+      })
+    } else {
+      setInputs(prev => ({ ...prev, cotacaoDolar: 0 }))
+      setCotacao(null)
     }
+  }
+
+  const handleCotacaoBlur = () => {
+    const cotacaoAtual = cotacao?.valor ?? inputs.cotacaoDolar
+    if (cotacaoAtual > 0) {
+      setCotacaoDolarTexto(cotacaoAtual.toFixed(2).replace('.', ','))
+    }
+    validate()
   }
 
   const tecnologia = TECNOLOGIAS.find(t => t.id === inputs.tecnologia)
@@ -145,8 +227,8 @@ export default function CalculadoraPage() {
                   <label htmlFor="metaFaturamento" className="block text-sm font-medium text-gray-700 mb-1">
                     Meta de faturamento
                   </label>
-                  <div className="relative">
-                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">R$</span>
+                  <div className="flex items-center border border-gray-300 rounded-lg bg-white focus-within:ring-2 focus-within:ring-blue-500 focus-within:border-transparent">
+                    <span className="pl-3 text-gray-400">R$</span>
                     <input
                       id="metaFaturamento"
                       type="number"
@@ -156,7 +238,7 @@ export default function CalculadoraPage() {
                       min="1"
                       step="0.01"
                       required
-                      className="w-full pl-7 pr-3 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                      className="min-w-0 flex-1 border-0 bg-transparent px-2 py-2.5 focus:outline-none focus:ring-0 text-sm"
                       placeholder="0,00"
                       disabled={calculando}
                     />
@@ -190,8 +272,8 @@ export default function CalculadoraPage() {
                 <label htmlFor="valorHora" className="block text-sm font-medium text-gray-700 mb-1">
                   Valor da hora técnica
                 </label>
-                <div className="relative">
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">R$</span>
+                <div className="flex items-center border border-gray-300 rounded-lg bg-white focus-within:ring-2 focus-within:ring-blue-500 focus-within:border-transparent">
+                  <span className="pl-3 text-gray-400">R$</span>
                   <input
                     id="valorHora"
                     type="number"
@@ -201,11 +283,11 @@ export default function CalculadoraPage() {
                     min="1"
                     step="0.01"
                     required
-                    className="w-full pl-7 pr-10 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                    className="min-w-0 flex-1 border-0 bg-transparent px-2 py-2.5 focus:outline-none focus:ring-0 text-sm"
                     placeholder="0,00"
                     disabled={calculando}
                   />
-                  <span className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs">/hora</span>
+                  <span className="pr-3 text-gray-400 text-xs">/hora</span>
                 </div>
                 {errors.valorHora && <p className="mt-1 text-sm text-red-600">{errors.valorHora}</p>}
               </div>
@@ -222,16 +304,18 @@ export default function CalculadoraPage() {
                   )}
                 </label>
                 <div className="flex gap-2">
-                  <div className="relative flex-1">
-                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">R$</span>
+                  <div className="flex flex-1 items-center border border-gray-300 rounded-lg bg-white focus-within:ring-2 focus-within:ring-blue-500 focus-within:border-transparent">
+                    <span className="pl-3 text-gray-400">R$</span>
                     <input
                       id="cotacaoDolar"
                       type="text"
-                      value={inputs.cotacaoDolar.toFixed(2).replace('.', ',')}
+                      value={cotacao?.origem === 'ptax'
+                        ? cotacao.valor.toFixed(2).replace('.', ',')
+                        : cotacaoDolarTexto}
                       onChange={(e) => handleCotacaoChange(e.target.value)}
-                      onBlur={() => validate()}
+                      onBlur={handleCotacaoBlur}
                       required
-                      className="w-full pl-7 pr-3 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                      className="min-w-0 flex-1 border-0 bg-transparent px-2 py-2.5 focus:outline-none focus:ring-0 text-sm"
                       placeholder="5,00"
                       disabled={calculando || cotacaoLoading}
                     />
@@ -239,7 +323,7 @@ export default function CalculadoraPage() {
                   <Button
                     type="button"
                     variant="secondary"
-                    onClick={buscarCotacao}
+                    onClick={handleBuscarCotacao}
                     disabled={cotacaoLoading}
                     className="whitespace-nowrap"
                   >
@@ -294,7 +378,7 @@ export default function CalculadoraPage() {
                 <select
                   id="complexidade"
                   value={inputs.complexidade}
-                  onChange={(e) => setInputs(prev => ({ ...prev, complexidade: e.target.value as 'baixa' | 'media' | 'alta' }))}
+                  onChange={(e) => setInputs(prev => ({ ...prev, complexidade: e.target.value as ComplexidadeId }))}
                   className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm bg-white"
                   disabled={calculando}
                 >
@@ -343,7 +427,11 @@ export default function CalculadoraPage() {
                 </div>
               </div>
 
-              <Button type="submit" className="w-full py-3" disabled={calculando}>
+              {loadingAplicacao && <p className="text-sm text-gray-500">Carregando funcionalidades e entidades...</p>}
+              {!loadingAplicacao && !aplicacaoCarregada && (
+                <p className="text-sm text-red-600">Não foi possível carregar os dados da aplicação para calcular.</p>
+              )}
+              <Button type="submit" className="w-full py-3" disabled={calculando || loadingAplicacao || !aplicacaoCarregada}>
                 {calculando ? (
                   <>
                     <svg className="animate-spin -ml-1 mr-2 h-5 w-5" fill="none" viewBox="0 0 24 24">
@@ -387,6 +475,9 @@ export default function CalculadoraPage() {
                   <div className="text-4xl font-bold mt-1">{formatCurrency(resultado.precoTotal)}</div>
                   <div className="text-sm opacity-80 mt-2">
                     Projeto de {resultado.mesesProjeto} {resultado.mesesProjeto === 1 ? 'mês' : 'meses'} · {resultado.horasTotais}h estimadas
+                  </div>
+                  <div className="text-sm opacity-80 mt-1">
+                    {inputs.quantidadeFuncionalidades} funcionalidades + {inputs.quantidadeEntidadesUnicas} entidades únicas
                   </div>
                 </div>
 

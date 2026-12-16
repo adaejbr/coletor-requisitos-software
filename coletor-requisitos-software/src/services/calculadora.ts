@@ -15,7 +15,8 @@ export function calcularPreco(inputs: CalculadoraInputs): CalculadoraResultado {
   let mesesProjeto = (dataFim.getFullYear() - dataInicio.getFullYear()) * 12 + (dataFim.getMonth() - dataInicio.getMonth()) + 1
   if (mesesProjeto < 1) mesesProjeto = 1
 
-  const horasTotais = complexidade.horasPorMes * mesesProjeto
+  const unidadesProjeto = inputs.quantidadeFuncionalidades + inputs.quantidadeEntidadesUnicas
+  const horasTotais = complexidade.horasPorMes * unidadesProjeto * mesesProjeto
   const custoDesenvolvimento = horasTotais * inputs.valorHora
   
   const custoMensalHospedagemUSD = tecnologia.custoMap[inputs.complexidade] || 0
@@ -57,14 +58,29 @@ export async function buscarCotacaoPTAX(): Promise<CotacaoPTAX> {
       throw new Error(`HTTP error: ${response.status}`)
     }
     
-    const data = await response.json()
+    const data: unknown = await response.json()
     if (!Array.isArray(data) || data.length === 0) {
       throw new Error('Resposta da API vazia')
     }
     
-    const cotacao = data[0]
+    const cotacao: unknown = data[0]
+    if (
+      typeof cotacao !== 'object' ||
+      cotacao === null ||
+      !('valor' in cotacao) ||
+      !('data' in cotacao) ||
+      typeof cotacao.data !== 'string'
+    ) {
+      throw new Error('Resposta da API inválida')
+    }
+
+    const valor = Number(cotacao.valor)
+    if (!Number.isFinite(valor) || valor <= 0) {
+      throw new Error('Valor de cotação inválido')
+    }
+
     return {
-      valor: cotacao.valor,
+      valor,
       data: cotacao.data,
       origem: 'ptax'
     }

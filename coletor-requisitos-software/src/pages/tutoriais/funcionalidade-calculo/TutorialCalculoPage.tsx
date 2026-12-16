@@ -53,7 +53,8 @@ export default function TutorialCalculoPage() {
               <li>Clique em <strong>Calcular preço</strong> para ver o resultado.</li>
             </ol>
             <p>
-              A calculadora estima as horas pela complexidade e duração do projeto. O preço total soma desenvolvimento,
+              A calculadora multiplica as horas mensais da complexidade pela soma de funcionalidades e entidades únicas,
+              depois ajusta pela duração do projeto. Entidades com o mesmo nome contam uma vez. O preço total soma desenvolvimento,
               hospedagem convertida pela cotação do dólar e a parcela da meta de faturamento proporcional ao projeto.
               Também mostra uma mensalidade estimada de hospedagem e manutenção.
             </p>

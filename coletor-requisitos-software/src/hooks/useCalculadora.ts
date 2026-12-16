@@ -32,16 +32,18 @@ export function useCalculadora(idCliente?: string, idAplicacao?: string) {
     }
   }, [idCliente, idAplicacao, showToast])
 
-  const buscarCotacao = useCallback(async () => {
+  const buscarCotacao = useCallback(async (): Promise<CotacaoPTAX | null> => {
     setCotacaoLoading(true)
     try {
       const cotacaoPTAX = await buscarCotacaoPTAX()
       setCotacao(cotacaoPTAX)
       showToast(`Cotação PTAX obtida: ${formatCurrency(cotacaoPTAX.valor)} (${cotacaoPTAX.data})`)
+      return cotacaoPTAX
     } catch (error) {
       console.error(error)
       showToast('Não foi possível obter a cotação PTAX automática. Insira manualmente.')
       setCotacao(null)
+      return null
     } finally {
       setCotacaoLoading(false)
     }

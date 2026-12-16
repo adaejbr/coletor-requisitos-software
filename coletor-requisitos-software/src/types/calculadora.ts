@@ -29,6 +29,8 @@ export interface CalculadoraInputs {
   complexidade: ComplexidadeId
   dataInicio: string
   dataFim: string
+  quantidadeFuncionalidades: number
+  quantidadeEntidadesUnicas: number
 }
 
 export interface CalculadoraResultado {
@@ -99,11 +101,11 @@ export const TECNOLOGIAS: Tecnologia[] = [
 ]
 
 export const COMPLEXIDADES: Complexidade[] = [
-  { id: 'baixa', label: 'Baixa', horasPorMes: 40 },
-  { id: 'media', label: 'Média', horasPorMes: 60 },
-  { id: 'alta', label: 'Alta', horasPorMes: 80 },
-  { id: 'complexa', label: 'Complexa', horasPorMes: 100 },
-  { id: 'absurdamente-complexa', label: 'Absurdamente complexa', horasPorMes: 200 },
+  { id: 'baixa', label: 'Baixa', horasPorMes: 4 },
+  { id: 'media', label: 'Média', horasPorMes: 6 },
+  { id: 'alta', label: 'Alta', horasPorMes: 8 },
+  { id: 'complexa', label: 'Complexa', horasPorMes: 10 },
+  { id: 'absurdamente-complexa', label: 'Absurdamente complexa', horasPorMes: 20 },
 ]
 
 export const PERCENTUAIS_MANUTENCAO: Record<ComplexidadeId, number> = {
