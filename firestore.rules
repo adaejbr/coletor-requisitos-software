@@ -50,7 +50,7 @@ service cloud.firestore {
 
       match /respostas/{respostaId} {
         allow read: if hasClientAccess(clienteId)
-          && resource.data.idCliente == clienteId;
+          && (resource == null || resource.data.idCliente == clienteId);
         allow create: if hasClientAccess(clienteId)
           && request.resource.data.idCliente == clienteId;
         allow update: if hasClientAccess(clienteId)
