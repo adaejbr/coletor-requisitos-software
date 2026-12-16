@@ -38,6 +38,8 @@ export interface SecaoBriefing {
 }
 
 export interface FormularioBriefing {
+  sharedWith: string[]
+  ownerId: string
   id: string
   nome: string
   descricao?: string

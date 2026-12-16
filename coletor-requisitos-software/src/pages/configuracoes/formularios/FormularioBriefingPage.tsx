@@ -15,6 +15,8 @@ const criarFormularioPadrao = (): FormularioBriefing => ({
   secoes: [],
   criadoEm: new Date().toISOString(),
   atualizadoEm: new Date().toISOString(),
+  sharedWith: [],
+  ownerId: ''
 })
 
 export default function FormularioBriefingPage() {

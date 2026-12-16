@@ -30,6 +30,8 @@ function formularioFromDoc(doc: DocumentData): FormularioBriefing {
     secoes: data.secoes ?? [],
     criadoEm: data.criadoEm?.toDate?.()?.toISOString() ?? data.criadoEm ?? new Date().toISOString(),
     atualizadoEm: data.atualizadoEm?.toDate?.()?.toISOString() ?? data.atualizadoEm ?? new Date().toISOString(),
+    sharedWith: [...data.sharedWith ?? []],
+    ownerId: data.ownerId ?? '',
   }
 }
 

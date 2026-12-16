@@ -1,26 +1,40 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useAuth } from '../context/AuthContext'
 import type { FormularioBriefing } from '../types/briefing'
 import { firestoreFormularioRepository } from '../services/firestoreFormularioRepository'
 
 export function useBriefingForms() {
+  const { user, loading: authLoading } = useAuth()
   const [formularios, setFormularios] = useState<FormularioBriefing[]>([])
+  const [loadedUserId, setLoadedUserId] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
   const refresh = useCallback(async () => {
+    if (authLoading) return
+
+    if (!user) {
+      setFormularios([])
+      setLoadedUserId(null)
+      setError(null)
+      setLoading(false)
+      return
+    }
+
     try {
       setLoading(true)
       setError(null)
-      const dados = await firestoreFormularioRepository.listar()
+      const dados = await firestoreFormularioRepository.listar(user.uid)
       setFormularios(dados)
     } catch (err) {
       const mensagem = err instanceof Error ? err.message : 'Erro ao carregar formulários de briefing.'
       setError(mensagem)
       setFormularios([])
     } finally {
+      setLoadedUserId(user.uid)
       setLoading(false)
     }
-  }, [])
+  }, [authLoading, user])
 
   const salvarFormulario = useCallback(async (formulario: FormularioBriefing) => {
     const saved = await firestoreFormularioRepository.salvar(formulario)
@@ -51,35 +65,46 @@ export function useBriefingForms() {
 
     // Initial load
   useEffect(() => {
-      let mounted = true
-      const loadData = async () => {
-        try {
-          setLoading(true)
-          setError(null)
-          const dados = await firestoreFormularioRepository.listar()
-          if (mounted) {
-            setFormularios(dados)
-          }
-        } catch (err) {
-          if (mounted) {
-            const mensagem = err instanceof Error ? err.message : 'Erro ao carregar formulários de briefing.'
-            setError(mensagem)
-            setFormularios([])
-          }
-        } finally {
-          if (mounted) {
-            setLoading(false)
-          }
+    let mounted = true
+
+    if (authLoading || !user) {
+      return () => {
+        mounted = false
+      }
+    }
+
+    const loadData = async () => {
+      try {
+        setLoading(true)
+        setError(null)
+        const dados = await firestoreFormularioRepository.listar(user.uid)
+        if (mounted) {
+          setFormularios(dados)
+        }
+      } catch (err) {
+        if (mounted) {
+          const mensagem = err instanceof Error ? err.message : 'Erro ao carregar formulários de briefing.'
+          setError(mensagem)
+          setFormularios([])
+        }
+      } finally {
+        if (mounted) {
+          setLoadedUserId(user.uid)
+          setLoading(false)
         }
       }
-      loadData()
-      return () => { mounted = false }
-    }, [])
+    }
+
+    loadData()
+    return () => {
+      mounted = false
+    }
+  }, [authLoading, user])
 
   return {
-    formularios,
-    loading,
-    error,
+    formularios: user && loadedUserId === user.uid ? formularios : [],
+    loading: authLoading || (user ? loading || loadedUserId !== user.uid : false),
+    error: user && loadedUserId === user.uid ? error : null,
     refresh,
     salvarFormulario,
     inativarFormulario,
