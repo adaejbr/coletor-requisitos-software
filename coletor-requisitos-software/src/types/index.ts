@@ -39,6 +39,7 @@ export interface Aplicacao {
   nome: string
   funcionalidades: Funcionalidade[]
   sharedWith: string[]
+  calculoSelecionadoId?: string | null
 }
 
 export interface Cliente {

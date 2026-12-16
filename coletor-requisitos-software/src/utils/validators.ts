@@ -116,6 +116,7 @@ export const aplicacaoSchema = z.object({
   nome: z.string().trim().min(1, 'O nome da aplicação é obrigatório.'),
   funcionalidades: z.array(funcionalidadeSchema).default([]),
   sharedWith: z.array(z.string()).default([]),
+  calculoSelecionadoId: z.string().trim().min(1).nullable().optional(),
 })
 
 export const clienteSchema = z.object({

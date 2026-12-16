@@ -4,7 +4,6 @@ import {
   getDoc,
   getDocs,
   setDoc,
-  updateDoc,
   deleteDoc,
   query,
   where,
@@ -41,6 +40,7 @@ export const firestoreCalculadoraService = {
       const db = getDb()
       const q = query(
         collection(db, COLLECTION_CLIENTES, idCliente, COLLECTION_CALCULOS),
+        where('idCliente', '==', idCliente),
         where('idAplicacao', '==', idAplicacao),
       )
       const snapshot = await getDocs(q)
@@ -70,7 +70,6 @@ export const firestoreCalculadoraService = {
     try {
       const db = getDb()
       const docRef = doc(db, COLLECTION_CLIENTES, calculo.idCliente, COLLECTION_CALCULOS, calculo.id)
-      const docSnap = await getDoc(docRef)
 
       const dataToSave = {
         idCliente: calculo.idCliente,
@@ -81,11 +80,7 @@ export const firestoreCalculadoraService = {
         criadoEm: serverTimestamp(),
       }
 
-      if (docSnap.exists()) {
-        await updateDoc(docRef, dataToSave)
-      } else {
-        await setDoc(docRef, dataToSave)
-      }
+      await setDoc(docRef, dataToSave, { merge: true })
 
       return calculo
     } catch (error) {

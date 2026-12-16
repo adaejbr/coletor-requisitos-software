@@ -4,6 +4,9 @@ import { firestoreClientesService } from './firestoreClientesService'
 import type { Cliente, Funcionalidade } from '../types'
 import type { PerguntaBriefing, RespostaBriefing } from '../types/briefing'
 import { firestoreRespostaRepository } from './firestoreRespostaRepository'
+import { firestoreCalculadoraService } from './firestoreCalculadoraService'
+import { COMPLEXIDADES, TECNOLOGIAS, type CalculoSalvo } from '../types/calculadora'
+import { formatCurrency } from './calculadora'
 
 export interface AplicacaoExportPayload {
   cliente: {
@@ -43,6 +46,16 @@ const formatarData = (valor: Date | string | undefined): string => {
 }
 
 const normalizarTextos = (valor: string | undefined): string => valor?.trim() ?? ''
+
+const formatarDataCurta = (valor: string): string => {
+  const data = new Date(`${valor}T00:00:00`)
+  return Number.isNaN(data.getTime())
+    ? valor
+    : new Intl.DateTimeFormat('pt-BR').format(data)
+}
+
+const formatarUSD = (valor: number): string =>
+  new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(valor)
 
 const timestampResposta = (valor: string | undefined): number => {
   if (!valor) return 0
@@ -235,16 +248,29 @@ const styles = StyleSheet.create({
     lineHeight: 1.5,
     marginBottom: 3,
   },
+  calculationGroupTitle: {
+    fontSize: 11,
+    fontWeight: 700,
+    marginTop: 6,
+    marginBottom: 3,
+  },
+  calculationLine: {
+    fontSize: 10,
+    lineHeight: 1.5,
+    marginBottom: 2,
+  },
 })
 
 export const AplicacaoPDF = ({
   cliente,
   aplicacao,
   respostasBriefing = [],
+  calculoSelecionado,
 }: {
   cliente: Cliente
   aplicacao: { id: string; nome: string; funcionalidades: Funcionalidade[] }
   respostasBriefing?: RespostaBriefing[]
+  calculoSelecionado?: CalculoSalvo
 }) => {
   const totalFuncionalidades = aplicacao.funcionalidades.length
   const totalUsuarios = aplicacao.funcionalidades.reduce(
@@ -272,6 +298,43 @@ export const AplicacaoPDF = ({
           <Text style={styles.paragraph}>Total de usuários: {totalUsuarios}</Text>
           <Text style={styles.paragraph}>Total de entidades: {totalEntidades}</Text>
         </View>
+
+        {calculoSelecionado && (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Cálculo selecionado</Text>
+            <Text style={styles.calculationGroupTitle}>Parâmetros</Text>
+            <Text style={styles.calculationLine}>
+              Meta de faturamento: {formatCurrency(calculoSelecionado.inputs.metaFaturamento)} a cada {calculoSelecionado.inputs.periodoMeta} meses
+            </Text>
+            <Text style={styles.calculationLine}>Valor-hora: {formatCurrency(calculoSelecionado.inputs.valorHora)}</Text>
+            <Text style={styles.calculationLine}>
+              Tecnologia: {TECNOLOGIAS.find((item) => item.id === calculoSelecionado.inputs.tecnologia)?.label ?? calculoSelecionado.inputs.tecnologia}
+            </Text>
+            <Text style={styles.calculationLine}>
+              Complexidade: {COMPLEXIDADES.find((item) => item.id === calculoSelecionado.inputs.complexidade)?.label ?? calculoSelecionado.inputs.complexidade}
+            </Text>
+            <Text style={styles.calculationLine}>
+              Período do projeto: {formatarDataCurta(calculoSelecionado.inputs.dataInicio)} a {formatarDataCurta(calculoSelecionado.inputs.dataFim)}
+            </Text>
+            <Text style={styles.calculationLine}>
+              Funcionalidades: {calculoSelecionado.inputs.quantidadeFuncionalidades} · Entidades únicas: {calculoSelecionado.inputs.quantidadeEntidadesUnicas}
+            </Text>
+            <Text style={styles.calculationLine}>
+              Cotação do dólar: R$ {calculoSelecionado.inputs.cotacaoDolar.toFixed(2)} ({calculoSelecionado.cotacao.origem === 'ptax' ? 'PTAX' : 'Manual'}; {formatarDataCurta(calculoSelecionado.cotacao.data)})
+            </Text>
+            <Text style={styles.calculationGroupTitle}>Resultados</Text>
+            <Text style={styles.calculationLine}>Duração estimada: {calculoSelecionado.resultado.mesesProjeto} mês(es)</Text>
+            <Text style={styles.calculationLine}>Horas totais: {calculoSelecionado.resultado.horasTotais}h</Text>
+            <Text style={styles.calculationLine}>Custo de desenvolvimento: {formatCurrency(calculoSelecionado.resultado.custoDesenvolvimento)}</Text>
+            <Text style={styles.calculationLine}>
+              Hospedagem mensal: {formatarUSD(calculoSelecionado.resultado.custoMensalHospedagemUSD)} ({formatCurrency(calculoSelecionado.resultado.custoMensalHospedagem)})
+            </Text>
+            <Text style={styles.calculationLine}>Custo de tecnologia: {formatCurrency(calculoSelecionado.resultado.custoTecnologia)}</Text>
+            <Text style={styles.calculationLine}>Alocação da meta: {formatCurrency(calculoSelecionado.resultado.alocacaoMeta)}</Text>
+            <Text style={styles.calculationLine}>Preço total: {formatCurrency(calculoSelecionado.resultado.precoTotal)}</Text>
+            <Text style={styles.calculationLine}>Mensalidade: {formatCurrency(calculoSelecionado.resultado.mensalidade)}</Text>
+          </View>
+        )}
 
         {aplicacao.funcionalidades.length === 0 ? (
           <View style={styles.section}>
@@ -384,9 +447,24 @@ export const exportarAplicacaoPdf = async (clienteId: string, aplicacaoId: strin
     throw new Error('Aplicação não encontrada.')
   }
 
+  const calculoSelecionado = aplicacao.calculoSelecionadoId
+    ? await firestoreCalculadoraService.buscarPorId(clienteId, aplicacao.calculoSelecionadoId)
+    : null
+  if (aplicacao.calculoSelecionadoId && !calculoSelecionado) {
+    throw new Error('O cálculo selecionado não foi encontrado.')
+  }
+  if (calculoSelecionado && calculoSelecionado.idAplicacao !== aplicacaoId) {
+    throw new Error('O cálculo selecionado não pertence a esta aplicação.')
+  }
+
   const respostasBriefing = await listarRespostasConcluidasMaisRecentes(clienteId, aplicacaoId)
   const blob = await pdf(
-    <AplicacaoPDF cliente={cliente} aplicacao={aplicacao} respostasBriefing={respostasBriefing} />,
+    <AplicacaoPDF
+      cliente={cliente}
+      aplicacao={aplicacao}
+      respostasBriefing={respostasBriefing}
+      calculoSelecionado={calculoSelecionado ?? undefined}
+    />,
   ).toBlob()
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')

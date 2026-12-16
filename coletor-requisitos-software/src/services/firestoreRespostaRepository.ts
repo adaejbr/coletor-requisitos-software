@@ -46,6 +46,7 @@ export const firestoreRespostaRepository = {
       const db = getDb()
       const q = query(
         collection(db, COLLECTION_CLIENTES, idCliente, COLLECTION_RESPOSTAS),
+        where('idCliente', '==', idCliente),
         where('idAplicacao', '==', idAplicacao),
       )
       const snapshot = await getDocs(q)
@@ -67,6 +68,7 @@ export const firestoreRespostaRepository = {
       const db = getDb()
       const q = query(
         collection(db, COLLECTION_CLIENTES, idCliente, COLLECTION_RESPOSTAS),
+        where('idCliente', '==', idCliente),
         where('idAplicacao', '==', idAplicacao),
       )
       const snapshot = await getDocs(q)

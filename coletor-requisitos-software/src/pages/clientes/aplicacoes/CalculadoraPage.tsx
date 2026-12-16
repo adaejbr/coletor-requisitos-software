@@ -17,12 +17,15 @@ export default function CalculadoraPage() {
   const { showToast } = useToast()
   const {
     historico,
+    calculoSelecionadoId,
     loading,
+    salvandoSelecao,
     calculando,
     cotacao,
     cotacaoLoading,
     setCotacao,
     carregarHistorico,
+    selecionarCalculoParaPdf,
     buscarCotacao,
     calcular,
     salvarCalculo,
@@ -577,13 +580,34 @@ export default function CalculadoraPage() {
                       </p>
                     </div>
                   </div>
-                  <Button
-                    variant="ghost"
-                    onClick={() => removerCalculo(calculo.id)}
-                                      className="text-red-600 hover:bg-red-50 text-sm px-2 py-1"
-                  >
-                    Excluir
-                  </Button>
+                  <div className="flex items-center gap-3">
+                    <label className="flex items-center gap-2 text-sm text-gray-700">
+                      <span>Incluir no PDF</span>
+                      <input
+                        type="checkbox"
+                        role="switch"
+                        aria-label="Incluir este cálculo no PDF"
+                        checked={calculoSelecionadoId === calculo.id}
+                        disabled={salvandoSelecao}
+                        onChange={(event) => {
+                          void selecionarCalculoParaPdf(event.target.checked ? calculo.id : null)
+                        }}
+                        className="peer sr-only"
+                      />
+                      <span
+                        aria-hidden="true"
+                        className="relative h-6 w-11 rounded-full bg-gray-300 transition-colors after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:transition-transform peer-checked:bg-blue-600 peer-checked:after:translate-x-5 peer-focus-visible:ring-2 peer-focus-visible:ring-blue-500 peer-focus-visible:ring-offset-2 peer-disabled:opacity-50"
+                      />
+                    </label>
+                    <Button
+                      variant="ghost"
+                      onClick={() => removerCalculo(calculo.id)}
+                      disabled={salvandoSelecao}
+                      className="text-red-600 hover:bg-red-50 text-sm px-2 py-1"
+                    >
+                      Excluir
+                    </Button>
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
