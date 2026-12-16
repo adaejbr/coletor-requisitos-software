@@ -34,10 +34,10 @@ service cloud.firestore {
     }
 
     match /clientes/{clienteId} {
-      allow read: if signedIn()
+      allow get: if isClientOwnerOrShared(resource.data);
+      allow list: if signedIn()
         && resource.data.ownerId == request.auth.uid;
-      allow read: if signedIn()
-        && resource.data.sharedWith is list
+      allow list: if signedIn()
         && request.auth.uid in resource.data.sharedWith;
       allow create: if signedIn()
         && request.resource.data.ownerId == request.auth.uid
